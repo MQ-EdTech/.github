@@ -1,4 +1,4 @@
-/* The walk-through's own styles, loaded after the showcase's on the student page.
+/* The walk-through's own styles, loaded after the showcase's on the front page and the student page.
    The waiting pop-up's fact is the thing to read while waiting: a large figure with its line, not body text. */
 .wait-stat {
   min-height: 14rem; padding: 1.5rem 1.25rem;
@@ -8,3 +8,8 @@
   margin: .375rem 0;
   font-size: clamp(3.25rem, 15vw, 4.5rem); font-weight: 800; line-height: 1; letter-spacing: -.02em;
 }
+
+/* The front page: the team's photo under the two doors. */
+.landing-team { margin: 2rem auto 0; max-width: 40rem; }
+.landing-team img { display: block; width: 100%; height: auto; border-radius: .5rem; }
+.landing-team figcaption { margin-top: .5rem; font-size: .875rem; color: #495057; text-align: center; }
