@@ -56,6 +56,10 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outlin
   color: var(--band-text); font-weight: 600; letter-spacing: .01em; text-decoration: none;
 }
 #home-link:hover { text-decoration: underline; }
+#back-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--band-text); font-size: .9375rem; text-decoration: none; opacity: .85; }
+#back-link:hover { text-decoration: underline; opacity: 1; }
+#back-link:focus-visible { outline-color: var(--band-text); }
+#back-link + #home-link { margin-left: .5rem; margin-right: auto; padding-left: 1rem; border-left: 1px solid rgba(243, 244, 246, .3); }
 #home-link:focus-visible { outline-color: var(--band-text); }
 
 main { max-width: 44rem; margin: 0 auto; padding: 0 1.25rem 1rem; }

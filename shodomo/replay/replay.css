@@ -1,4 +1,4 @@
-/* The walk-through's own styles, loaded after the showcase's on the front page and the student page.
+/* The walk-through's own styles, loaded after each page's own.
    The waiting pop-up's fact is the thing to read while waiting: a large figure with its line, not body text. */
 .wait-stat {
   min-height: 14rem; padding: 1.5rem 1.25rem;
@@ -17,3 +17,12 @@ body:has(.landing) .navbar-brand { font-size: 1.5rem; font-weight: 700; }
 .landing-team figcaption { margin-top: .5rem; font-size: .875rem; color: #495057; text-align: center; }
 .landing-heading { margin: 2rem 0 .5rem; font-size: 1.25rem; }
 .landing .doors { margin-top: .75rem; }
+
+/* The way back to the wider site's home page, at the left of the student side's bar. */
+.navbar { position: relative; }
+.navbar-home { margin-right: 1rem; font-size: .9375rem; white-space: nowrap; }
+.navbar-home + .navbar-brand { margin-right: auto; }
+/* On the front page the name stays centred, and the way back sits at the left without moving it. */
+body:has(.landing) .navbar-home { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); margin: 0; }
+body:has(.landing) .navbar-home + .navbar-brand { margin: 0 auto; }
+@media (max-width: 24rem) { body:has(.landing) .navbar-home + .navbar-brand { margin: 0 0 0 auto; } }
