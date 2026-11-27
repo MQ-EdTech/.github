@@ -10,6 +10,7 @@
 }
 
 /* The front page: the name in the bar is its heading; then the team, who we are, the philosophy, the two ways in. */
+body:has(.landing) .navbar { justify-content: center; }      /* centred, as the photo and the text below are */
 body:has(.landing) .navbar-brand { font-size: 1.5rem; font-weight: 700; }
 .landing-team { margin: 0 auto 1.5rem; }
 .landing-team img { display: block; width: 100%; height: auto; border-radius: .5rem; }
