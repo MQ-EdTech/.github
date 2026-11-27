@@ -18,11 +18,24 @@ body:has(.landing) .navbar-brand { font-size: 1.5rem; font-weight: 700; }
 .landing-heading { margin: 2rem 0 .5rem; font-size: 1.25rem; }
 .landing .doors { margin-top: .75rem; }
 
-/* The way back to the wider site's home page, at the left of the student side's bar. */
-.navbar { position: relative; }
-.navbar-home { margin-right: 1rem; font-size: .9375rem; white-space: nowrap; }
-.navbar-home + .navbar-brand { margin-right: auto; }
-/* On the front page the name stays centred, and the way back sits at the left without moving it. */
+/* The bar stays at the top of the window on the front page, the student side and About. At its left, the way home:
+   the organisation's mark and name. */
+.navbar { position: sticky; top: 0; z-index: 20; }
+.navbar-home { display: inline-flex; align-items: center; gap: .5rem; margin-right: 1rem; color: var(--text); font-weight: 700; white-space: nowrap; }
+.navbar-home:hover { color: var(--text); }
+.navbar-home img { display: block; }
+.navbar-home + .navbar-brand { margin-right: auto; padding-left: 1rem; border-left: 1px solid var(--line); }
+/* On the front page the name stays centred, and the way home sits at the left without moving it. */
 body:has(.landing) .navbar-home { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); margin: 0; }
-body:has(.landing) .navbar-home + .navbar-brand { margin: 0 auto; }
-@media (max-width: 24rem) { body:has(.landing) .navbar-home + .navbar-brand { margin: 0 0 0 auto; } }
+body:has(.landing) .navbar-home + .navbar-brand { margin: 0 auto; padding: 0; border: 0; }
+@media (max-width: 26rem) { body:has(.landing) .navbar-home + .navbar-brand { margin: 0 0 0 auto; } }
+/* A narrow screen has no room for two names and a button: the mark alone is the way home (its name is still read out). */
+@media (max-width: 34rem) {
+  body:not(:has(.landing)):not(.about) .navbar-home-name {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .navbar-home { margin-right: .5rem; }
+  .navbar-home + .navbar-brand { padding-left: .75rem; }
+}
+/* The teacher portal has its own fixed sidebar, so there the way home is in the strip above the page. */
+.banner-home img { vertical-align: -4px; }

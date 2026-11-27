@@ -9,7 +9,7 @@ Pages serves the site's files as they are written here: there is no build step.
 ```
 index.html, home.css     the home page: what MQ EdTech is, and the list of projects
 404.html                 shown for an address that does not exist
-logo.png, favicon.ico, CNAME, .nojekyll
+favicon.ico (the mark, also shown in the bar), CNAME, .nojekyll
 shodomo/                 GENERATED: the recorded walk-through of Majordomo (see below)
 tests/test_site.py       the checks for the files written by hand here
 profile/, .github/       the organisation's profile and issue forms (not part of the site)

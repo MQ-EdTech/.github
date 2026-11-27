@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="/shodomo/replay/replay.css"></head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
-  <header class="navbar"><a class="navbar-home" href="/">&larr; MQ EdTech</a>
+  <header class="navbar"><a class="navbar-home" href="/"><img src="/shodomo/mark.png" width="32" height="32" alt=""> <span class="navbar-home-name">MQ EdTech</span></a>
     <a class="navbar-brand" href="/shodomo/">Majordomo</a>
     <a class="navbar-teacher" href="/shodomo/dashboard">Teacher view</a>
   </header>
@@ -84,7 +84,7 @@
     <a class="btn btn-primary" href="/shodomo/student">Submit again</a>
     <a class="btn btn-secondary" href="/shodomo/db/submission/1">See this submission as the teacher sees it</a>
   </div>
-  <script type="application/json" id="tour-steps" data-storage-key="shodomo.tour.feedback.v1"
+  <script type="application/json" id="tour-steps" data-storage-key="shodomo.tour.feedback.v1" data-top-clear=".navbar"
           data-start-button="tour-start" data-return-focus="#feedback-title">[{"body": "Students keep going when feedback is kind, about their own work, and there every time they submit. A language model writes this note from what the rules found.", "inFrame": {"selector": "div[style*=\"border-left:4px solid #6366f1\"]"}, "target": ".feedback-frame", "title": "Encouraging, personal, every time"}, {"body": "Naming what works tells a student what to keep doing. The model picks the three strengths that matter most, guided by prompts the teaching team wrote and refined.", "inFrame": {"selector": "b", "text": "What you did well:", "up": 1}, "target": ".feedback-frame", "title": "Strengths first"}, {"body": "A long list of faults buries a beginner. The model chooses at most three things to work on next, guided by the same prompts and kept to what has been taught so far.", "inFrame": {"selector": "b", "text": "Opportunities to grow:", "up": 1}, "target": ".feedback-frame", "title": "A focus, not a list"}, {"body": "The same sketch at the same stage always gets the same result, so students and teachers can check it. Every item below is a fixed rule run against the code, with no AI.", "inFrame": {"selector": "div", "span": 2, "text": "Rule Checklist"}, "target": ".feedback-frame", "title": "Feedback you can trust"}, {"body": "Advanced rules stay hidden until the basics pass, and only the topics taught so far appear, so a student sees what they are ready for.", "inFrame": {"selector": "div", "skip": 2, "span": 2, "text": "Rule Checklist"}, "target": ".feedback-frame", "title": "The right amount at the right time"}]</script>
   <script src="/shodomo/showcase/static/tour.js" defer></script>
 

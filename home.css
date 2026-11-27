@@ -1,11 +1,12 @@
-/* The home page and the "not found" page: plain and quiet, so the project pages carry the character. */
+/* The home page and the "not found" page: plain and quiet, so the project pages carry the character.
+   The bar at the top stays on screen; it holds the organisation's mark and name, once. */
 
 :root {
   --bg: #ffffff;
-  --text: #1f2937;
+  --text: #1d2125;
   --muted: #4b5563;
-  --line: #e5e7eb;
-  --accent: #4f46e5;
+  --line: #dee2e6;
+  --accent: #a6192e;            /* the logo's red: 7.5:1 on white */
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -13,7 +14,7 @@
     --text: #cdd6f4;
     --muted: #a6adc8;
     --line: #313244;
-    --accent: #a5b4fc;
+    --accent: #f5a3ae;
   }
 }
 
@@ -21,22 +22,29 @@
 
 body {
   margin: 0;
-  padding: 3rem 1.25rem 2rem;
   background: var(--bg);
   color: var(--text);
   font: 400 1.0625rem/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-main, footer { max-width: 40rem; margin: 0 auto; }
+#bar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center;
+  height: 60px; padding: 0 1rem;
+  background: var(--bg);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .08);
+  border-bottom: 1px solid var(--line);
+}
+#bar h1, #bar p { margin: 0; font-size: 1.25rem; line-height: 1; font-weight: 700; }
+#home-link { display: inline-flex; align-items: center; gap: .625rem; min-height: 44px; color: var(--text); text-decoration: none; }
+#home-link img { display: block; }
 
-/* The logo's lettering is near-black on a clear background: it sits on a white panel, so it reads in dark too. */
-#logo { margin: 0 0 1.5rem; }
-#logo img { display: block; width: 11rem; height: auto; padding: .75rem; background: #fff; border-radius: 12px; }
-@media (prefers-color-scheme: light) { #logo img { padding: 0; } }
+main { max-width: 40rem; margin: 0 auto; padding: 2.5rem 1.25rem 3rem; }
 
-h1 { margin: 0 0 1rem; font-size: 2rem; line-height: 1.2; letter-spacing: -.01em; }
+main h1 { margin: 0 0 1rem; font-size: 2rem; line-height: 1.2; letter-spacing: -.01em; }
 h2 { margin: 2.5rem 0 .75rem; font-size: .875rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 p { margin: 0 0 1rem; }
+#intro { font-size: 1.1875rem; }
 
 a { color: var(--accent); text-underline-offset: .15em; }
 a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
@@ -45,5 +53,3 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-
 #projects li { padding: 1rem 0; border-bottom: 1px solid var(--line); }
 #projects a { display: block; font-size: 1.25rem; font-weight: 600; }
 #projects span { display: block; color: var(--muted); }
-
-footer { margin-top: 3rem; color: var(--muted); font-size: .875rem; }

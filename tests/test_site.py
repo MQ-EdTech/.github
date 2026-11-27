@@ -112,9 +112,29 @@ def _is_remote(address):
 class Home(unittest.TestCase):
     def setUp(self):
         self.page = load("index.html")
+        self.raw = (ROOT / "index.html").read_text(encoding="utf-8")
 
-    def test_names_the_group(self):
-        self.assertIn("MQ EdTech", self.page.text_of("intro"))
+    def test_the_name_is_said_once_in_the_bar(self):
+        """Nothing is duplicated: the organisation's name is the bar's, and nowhere else on the page."""
+        body = self.raw[self.raw.index("<body>"):]
+        self.assertEqual(body.count("MQ EdTech"), 1)
+        self.assertLess(body.index('<header id="bar">'), body.index("MQ EdTech"))
+        self.assertLess(body.index("MQ EdTech"), body.index("</header>"))
+        self.assertEqual(body.count("<h1"), 1)
+        self.assertEqual(body.count("Macquarie University"), 1)
+        self.assertNotIn("<footer", body)
+
+    def test_the_bar_stays_on_screen_and_shows_the_mark(self):
+        css = (ROOT / "home.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r"#bar \{\s*position: sticky; top: 0;")
+        images = [attrs for tag, attrs in self.page.tags if tag == "img"]
+        self.assertEqual([image["src"] for image in images], ["/favicon.ico"])
+        self.assertEqual(images[0]["alt"], "")                    # decorative beside the name
+        self.assertIn("/", self.page.links)
+        self.assertFalse((ROOT / "logo.png").exists())            # one mark, in one place
+
+    def test_says_what_the_group_does(self):
+        self.assertIn("better outcomes for students", self.page.text_of("intro"))
 
     def test_lists_shodomo(self):
         self.assertIn("/shodomo/", self.page.links)
@@ -124,20 +144,13 @@ class Home(unittest.TestCase):
         self.assertIn("https://mq-edtech.github.io/apa7-reference-checker/", self.page.links)
         self.assertIn("APA 7 Reference Validator", self.page.text_of("projects"))
 
-    def test_shows_the_logo_from_this_site(self):
-        logo = [attrs for tag, attrs in self.page.tags if tag == "img"]
-        self.assertEqual(len(logo), 1)
-        self.assertEqual(logo[0]["src"], "/logo.png")
-        self.assertTrue(logo[0]["width"].isdigit() and logo[0]["height"].isdigit())
-        self.assertIn("alt", logo[0])
-        self.assertLess((ROOT / "logo.png").stat().st_size, 300_000)
-
     def test_icon(self):
         self.assertIn(("link", "/favicon.ico"), [(tag, attrs.get("href")) for tag, attrs in self.page.tags])
         self.assertEqual((ROOT / "favicon.ico").read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
 
-    def test_has_footer(self):
-        self.assertIn("site-footer", self.page.ids)
+    def test_accent_is_readable(self):
+        self.assertGreaterEqual(contrast("#a6192e", "#ffffff"), 4.5)
+        self.assertGreaterEqual(contrast("#f5a3ae", "#181825"), 4.5)
 
 
 class NotFound(unittest.TestCase):
@@ -238,8 +251,11 @@ class Shodomo(unittest.TestCase):
         self.assertIn('href="/shodomo/student"', landing)
         self.assertIn("We are a small team", landing)
 
-    def test_its_about_page_links_home(self):
-        self.assertIn('<a href="/">MQ EdTech</a>', (ROOT / "shodomo/about/index.html").read_text(encoding="utf-8"))
+    def test_every_kind_of_page_has_the_way_home(self):
+        for name in ("index.html", "student/index.html", "about/index.html"):
+            page = (ROOT / "shodomo" / name).read_text(encoding="utf-8")
+            self.assertIn('<a class="navbar-home" href="/"><img src="/shodomo/mark.png"', page, name)
+        self.assertIn('<a class="banner-home" href="/">', (ROOT / "shodomo/dashboard/index.html").read_text(encoding="utf-8"))
 
 
 class Release(unittest.TestCase):
