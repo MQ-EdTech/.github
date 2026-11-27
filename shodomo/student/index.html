@@ -1,0 +1,2204 @@
+<!doctype html>
+<html lang="en">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self' data: 'unsafe-inline'; form-action 'none'; base-uri 'self'"><script src="/shodomo/replay/replay.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Sketch feedback</title>
+  <meta name="csrf-token" content="">
+  <link rel="stylesheet" href="/shodomo/showcase/static/moodle.css">
+  <link rel="stylesheet" href="/shodomo/showcase/static/tour.css">
+
+<link rel="stylesheet" href="/shodomo/replay/replay.css"></head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="navbar">
+    <a class="navbar-brand" href="/shodomo/">Majordomo showcase</a>
+    <a class="navbar-teacher" href="/shodomo/dashboard">Teacher view</a>
+  </header>
+  <main id="main" class="page" tabindex="-1">
+    
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+  <ol>
+    <li><a href="/shodomo/">My home</a></li>
+    <li><a href="/shodomo/">Units</a></li>
+    <li><a href="/shodomo/">Introduction to Programming</a></li>
+    <li><span>Assessments</span></li>
+    <li><span>Sketch feedback</span></li>
+    <li><span aria-current="page">Edit submission</span></li>
+  </ol>
+</nav>
+<div class="activity-header">
+  <svg class="activity-icon" viewBox="0 0 24 32" width="24" height="32" aria-hidden="true" focusable="false">
+    <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"
+          d="M2.8 2.8h12.4l6 6v20.4H2.8z M15.2 2.8V9h6"/>
+    <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+          d="M12 25.5V14.2M7.8 18.4 12 14.2l4.2 4.2"/>
+  </svg>
+  <h1>Sketch feedback</h1>
+  <button type="button" class="btn btn-tour" id="tour-start">Show me around<span class="visually-hidden" id="tour-start-why" hidden> (not while your sketch is being checked)</span></button>
+</div>
+
+  <div class="activity-info">
+    <p><strong>Opened:</strong> Wednesday, 25 November 2026, 9:00 AM</p>
+    <p><strong>Due:</strong> Wednesday, 25 November 2026, 11:59 PM</p>
+  </div>
+
+  
+  <form id="submit-form" class="mform" method="post" action="/shodomo/student/submit"
+        enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="">
+
+    <section class="gallery" id="gallery" tabindex="-1" aria-labelledby="gallery-title">
+      <div class="gallery-head">
+        <h2 id="gallery-title">Choose a sketch</h2>
+        <p class="gallery-lead" id="gallery-lead">A snapshot of the system at different points throughout the semester. The rulesets differ, so choose depending on your interest, or just use the sketch you like.</p>
+        <p class="gallery-keys" id="gallery-keys">Use the arrow keys to move between sketches; Tab moves on.</p>
+        <a class="gallery-skip" href="#upload">Skip to upload</a>
+      </div>
+      <fieldset class="gallery-choices" aria-labelledby="gallery-title" aria-describedby="gallery-lead gallery-keys">
+        
+        <details class="band" id="band-1">
+          <summary class="band-summary">
+            <span class="band-tag band-step-1" aria-hidden="true"><span class="pip is-on"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></span>
+            <span class="band-text">
+              <span class="band-name">Just starting</span>
+              <span class="band-stage">Start of the unit · 4 sketches</span>
+            </span>
+            <span class="chevron" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="16" height="16" focusable="false">
+                <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                      d="M3.5 6 8 10.5 12.5 6"/>
+              </svg>
+            </span>
+          </summary>
+          <div class="band-body">
+            <p class="band-blurb">First sketches: a few shapes at fixed positions, little structure and few comments.</p>
+            <p class="band-topics">Feedback covers: Getting Started, Variables</p>
+            <ul class="cards">
+              <li class="card" id="card-rocket">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/rocket-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="480">
+                  <img src="/shodomo/showcase/static/previews/rocket.webp"
+                       width="320" height="480" alt="A rocket on a black sky; a variable called a places the body and nose, the fins and flame are fixed numbers."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Rocket ship</h3>
+                <p class="card-meta"><span class="card-lines">19 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Rocket ship</span></summary>
+                  <p class="card-summary">A rocket on a black sky; a variable called a places the body and nose, the fins and flame are fixed numbers.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Rocket ship</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-rocket-1">rocket.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-rocket-1"><code>int a = 200;
+
+void setup() {
+  size(400, 600);
+}
+
+void draw() {
+  background(0);
+  fill(200);
+  rect(a - 30, 250, 60, 200);
+  fill(255, 0, 0);
+  triangle(a - 30, 250, a + 30, 250, a, 170);
+  triangle(170, 450, 170, 380, 130, 450);
+  triangle(230, 450, 230, 380, 270, 450);
+  fill(0, 150, 255);
+  ellipse(a, 320, 35, 35);
+  fill(255, 150, 0);
+  triangle(180, 450, 220, 450, 200, 530);
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="rocket" data-title="Rocket ship"
+                           aria-label="Use this sketch: Rocket ship">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+              <li class="card" id="card-traffic_light">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/traffic_light-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="533">
+                  <img src="/shodomo/showcase/static/previews/traffic_light.webp"
+                       width="320" height="533" alt="A traffic light with all three lamps lit at once; every position is a fixed number and nothing is kept in a variable."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Traffic light</h3>
+                <p class="card-meta"><span class="card-lines">17 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Traffic light</span></summary>
+                  <p class="card-summary">A traffic light with all three lamps lit at once; every position is a fixed number and nothing is kept in a variable.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Traffic light</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-traffic_light-1">traffic_light.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-traffic_light-1"><code>void setup() {
+  size(300, 500);
+}
+
+void draw() {
+  background(255);
+  fill(50);
+  rect(100, 50, 100, 300);
+  fill(255, 0, 0);
+  ellipse(150, 100, 70, 70);
+  fill(255, 200, 0);
+  ellipse(150, 200, 70, 70);
+  fill(0, 200, 0);
+  ellipse(150, 300, 70, 70);
+  fill(80);
+  rect(140, 350, 20, 150);
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="traffic_light" data-title="Traffic light"
+                           aria-label="Use this sketch: Traffic light">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+              <li class="card" id="card-snowman">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/snowman-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="320">
+                  <img src="/shodomo/showcase/static/previews/snowman.webp"
+                       width="320" height="320" alt="A snowman drawn with fixed numbers in setup(), with no draw() loop and no variables yet."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Snowman picture</h3>
+                <p class="card-meta"><span class="card-lines">21 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Snowman picture</span></summary>
+                  <p class="card-summary">A snowman drawn with fixed numbers in setup(), with no draw() loop and no variables yet.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Snowman picture</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-snowman-1">snowman.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-snowman-1"><code>void setup() {
+size(400, 400);
+background(150, 200, 255);
+fill(255);
+ellipse(200, 300, 160, 160);
+ellipse(200, 190, 110, 110);
+ellipse(200, 110, 70, 70);
+fill(0);
+ellipse(188, 102, 8, 8);
+ellipse(212, 102, 8, 8);
+fill(255, 120, 0);
+triangle(200, 112, 200, 120, 230, 116);
+fill(0);
+rect(175, 55, 50, 25);
+rect(165, 78, 70, 6);
+line(150, 180, 90, 140);
+line(250, 180, 310, 140);
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="snowman" data-title="Snowman picture"
+                           aria-label="Use this sketch: Snowman picture">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+              <li class="card card-error" id="card-smiley_face">
+                <div class="card-preview card-broken" aria-hidden="true">
+                  <span class="card-broken-code">draw() {</span>
+                  <span class="card-broken-text">Does not run</span>
+                </div>
+                <h3 class="card-title">Smiley face</h3>
+                <p class="card-meta"><span class="badge badge-error">Compilation error example</span><span class="card-lines">15 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Smiley face</span></summary>
+                  <p class="card-summary">A smiley face that never gets to run, because the closing brace of draw() is missing.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Smiley face</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-smiley_face-1">smiley_face.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-smiley_face-1"><code>void setup() {
+  size(400,400);
+}
+
+void draw() {
+  background(255);
+  fill(255,220,0);
+  ellipse(200,200,300,300);
+  fill(0);
+  ellipse(150, 160, 30, 40);
+  ellipse(250, 160, 30, 40);
+  noFill();
+  strokeWeight(6);
+  arc(200,220, 180,140, 0,PI);
+  strokeWeight(1);
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="smiley_face" data-title="Smiley face" data-flag="Compilation error example"
+                           aria-label="Use this sketch: Smiley face">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </details>
+        
+        <details class="band" id="band-2">
+          <summary class="band-summary">
+            <span class="band-tag band-step-2" aria-hidden="true"><span class="pip is-on"></span><span class="pip is-on"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></span>
+            <span class="band-text">
+              <span class="band-name">Finding structure</span>
+              <span class="band-stage">Early in the unit · 4 sketches</span>
+            </span>
+            <span class="chevron" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="16" height="16" focusable="false">
+                <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                      d="M3.5 6 8 10.5 12.5 6"/>
+              </svg>
+            </span>
+          </summary>
+          <div class="band-body">
+            <p class="band-blurb">setup() and draw() in place, variables that change, and a first if statement.</p>
+            <p class="band-topics">Feedback covers: Getting Started, Variables, Conditionals</p>
+            <ul class="cards">
+              <li class="card" id="card-sunrise">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/sunrise-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="256">
+                  <img src="/shodomo/showcase/static/previews/sunrise.webp"
+                       width="320" height="256" alt="The sun rises and the sky brightens through changing variables and two ifs; positions are still fixed numbers."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Hillside sunrise</h3>
+                <p class="card-meta"><span class="card-lines">38 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Hillside sunrise</span></summary>
+                  <p class="card-summary">The sun rises and the sky brightens through changing variables and two ifs; positions are still fixed numbers.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Hillside sunrise</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-sunrise-1">sunrise.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-sunrise-1"><code>float sunY = 450;
+float sky = 0;
+
+void setup() {
+  size(500, 400);
+  noStroke();
+}
+
+void draw() {
+  background(sky, sky / 2, 80);
+
+  // stars until the sky gets light
+  if (sky &lt; 60) {
+    fill(255);
+    ellipse(60, 50, 4, 4);
+    ellipse(180, 90, 3, 3);
+    ellipse(320, 40, 4, 4);
+    ellipse(440, 110, 3, 3);
+  }
+
+  // sun
+  float sunSize = 100 + sunY / 10;
+  fill(255, 200, 0);
+  ellipse(250, sunY, sunSize, sunSize);
+
+  // hills (two big elipses)
+  fill(40, 120, 40);
+  ellipse(100, 400, 400, 200);
+  ellipse(400, 420, 400, 220);
+
+  sunY = sunY - 1;
+  sky = sky + 0.6;
+
+  if (sunY &lt; 80) {
+    sunY = 450;
+    sky = 0;
+  }
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="sunrise" data-title="Hillside sunrise"
+                           aria-label="Use this sketch: Hillside sunrise">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+              <li class="card" id="card-racing_car">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/racing_car-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="160">
+                  <img src="/shodomo/showcase/static/previews/racing_car.webp"
+                       width="320" height="160" alt="A car laps the road a little faster each time; variables and ifs drive it, but road markings are copied by hand."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Racing car</h3>
+                <p class="card-meta"><span class="card-lines">42 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Racing car</span></summary>
+                  <p class="card-summary">A car laps the road a little faster each time; variables and ifs drive it, but road markings are copied by hand.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Racing car</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-racing_car-1">racing_car.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-racing_car-1"><code>int carX = 0;
+int speed = 3;
+
+void setup()
+{
+    size(600, 300);
+}
+
+void draw()
+{
+    background(135, 206, 235);
+
+    // road
+    fill(90);
+    rect(0, 220, 600, 80);
+    fill(255);
+    rect(50, 255, 60, 8);
+    rect(200, 255, 60, 8);
+    rect(350, 255, 60, 8);
+    rect(500, 255, 60, 8);
+
+    // car
+    int wheelY = 222;
+    fill(220, 0, 0);
+    rect(carX, 180, 120, 40);
+    rect(carX + 25, 150, 70, 35);
+    fill(0);
+    ellipse(carX + 25, wheelY, 35, 35);
+    ellipse(carX + 95, wheelY, 35, 35);
+
+    carX = carX + speed;
+    //speed = 5;
+    if (carX &gt; 600)
+    {
+        carX = -120;
+        speed = speed + 1;
+    }
+    if (speed &gt; 9)
+    {
+        speed = 3;
+    }
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="racing_car" data-title="Racing car"
+                           aria-label="Use this sketch: Racing car">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+              <li class="card" id="card-metronome">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/metronome-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="320">
+                  <img src="/shodomo/showcase/static/previews/metronome.webp"
+                       width="320" height="320" alt="A metronome arm swings between two limits using a variable and one if; fixed numbers and uneven spacing."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Swinging metronome</h3>
+                <p class="card-meta"><span class="card-lines">34 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Swinging metronome</span></summary>
+                  <p class="card-summary">A metronome arm swings between two limits using a variable and one if; fixed numbers and uneven spacing.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Swinging metronome</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-metronome-1">metronome.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-metronome-1"><code>float tip=150;
+float speed = 4;
+
+void setup() {
+	size(400,400);
+}
+
+void draw() {
+	background(240, 230, 210);
+
+	// wooden case
+	noStroke();
+	fill(120,70,30);
+	quad(140, 350, 260, 350, 230, 80, 170, 80);
+
+	// arm with its weight
+	float weightY=100;
+	stroke(30);
+	strokeWeight(4);
+	line(200,330,tip,weightY);
+	noStroke();
+	fill(200, 170, 60);
+	rect(tip-10, weightY, 20, 15);
+
+	tip = tip+speed;
+	//println(tip);
+
+	// turn round at either end
+	if (tip&gt;250 || tip &lt; 150) {
+		speed = speed * -1;
+		fill(255,0,0);
+		ellipse(200, 375, 25, 25);
+	}
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="metronome" data-title="Swinging metronome"
+                           aria-label="Use this sketch: Swinging metronome">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+              <li class="card" id="card-snowfall">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/snowfall-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="256">
+                  <img src="/shodomo/showcase/static/previews/snowfall.webp"
+                       width="320" height="256" alt="Six snowflakes fall, each with its own copied block of variables and code where a single loop would do."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Falling snow</h3>
+                <p class="card-meta"><span class="badge">Long and repetitive</span><span class="card-lines">85 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Falling snow</span></summary>
+                  <p class="card-summary">Six snowflakes fall, each with its own copied block of variables and code where a single loop would do.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Falling snow</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-snowfall-1">snowfall.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-snowfall-1"><code>float x1 = 50;
+float y1 = 0;
+float x2 = 130;
+float y2 = -60;
+float x3 = 210;
+float y3 = -150;
+float x4 = 290;
+float y4 = -30;
+float x5 = 370;
+float y5 = -200;
+float x6 = 450;
+float y6 = -100;
+
+void setup() {
+  size(500, 400);
+  noStroke();
+}
+
+void draw() {
+  background(20, 30, 60);
+
+  // ground
+  fill(240);
+  rect(0, 350, 500, 50);
+
+  // flake 1
+  fill(255);
+  ellipse(x1, y1, 12, 12);
+  y1 = y1 + 2;
+  x1 = x1 + 0.3;
+  if (y1 &gt; 350) {
+    y1 = 0;
+    x1 = 50;
+  }
+
+  // flake 2
+  fill(255);
+  ellipse(x2, y2, 8, 8);
+  y2 = y2 + 1.5;
+  x2 = x2 - 0.2;
+  if (y2 &gt; 350) {
+    y2 = 0;
+    x2 = 130;
+  }
+
+  // flake 3
+  fill(255);
+  ellipse(x3, y3, 14, 14);
+  y3 = y3 + 2.5;
+  x3 = x3 + 0.4;
+  if (y3 &gt; 350) {
+    y3 = 0;
+    x3 = 210;
+  }
+
+  // flake 4
+  fill(255);
+  ellipse(x4, y4, 10, 10);
+  y4 = y4 + 1.8;
+  x4 = x4 - 0.3;
+  if (y4 &gt; 350) {
+    y4 = 0;
+    x4 = 290;
+  }
+
+  // flake 5
+  fill(255);
+  ellipse(x5, y5, 9, 9);
+  y5 = y5 + 2.2;
+  x5 = x5 + 0.2;
+  if (y5 &gt; 350) {
+    y5 = 0;
+    x5 = 370;
+  }
+
+  // flake 6
+  fill(255);
+  ellipse(x6, y6, 13, 13);
+  y6 = y6 + 1.6;
+  x6 = x6 - 0.4;
+  if (y6 &gt; 350) {
+    y6 = 0;
+    x6 = 450;
+  }
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="snowfall" data-title="Falling snow"
+                           aria-label="Use this sketch: Falling snow">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </details>
+        
+        <details class="band" id="band-3">
+          <summary class="band-summary">
+            <span class="band-tag band-step-3" aria-hidden="true"><span class="pip is-on"></span><span class="pip is-on"></span><span class="pip is-on"></span><span class="pip"></span><span class="pip"></span></span>
+            <span class="band-text">
+              <span class="band-name">Getting there</span>
+              <span class="band-stage">Mid-unit · 4 sketches</span>
+            </span>
+            <span class="chevron" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="16" height="16" focusable="false">
+                <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                      d="M3.5 6 8 10.5 12.5 6"/>
+              </svg>
+            </span>
+          </summary>
+          <div class="band-body">
+            <p class="band-blurb">Loops, conditions and a first function of their own, with some copying and loose ends.</p>
+            <p class="band-topics">Feedback covers: Getting Started, Variables, Conditionals, Iteration, Functions</p>
+            <ul class="cards">
+              <li class="card" id="card-starfield">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/starfield-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="256">
+                  <img src="/shodomo/showcase/static/previews/starfield.webp"
+                       width="320" height="256" alt="Stars drift past in three layers with loops and a helper; hold the mouse to speed up. Terse but tidy."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Drifting starfield</h3>
+                <p class="card-meta"><span class="card-lines">60 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Drifting starfield</span></summary>
+                  <p class="card-summary">Stars drift past in three layers with loops and a helper; hold the mouse to speed up. Terse but tidy.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Drifting starfield</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-starfield-1">starfield.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-starfield-1"><code>float speed = 0.5;
+float offset = 0;
+int FAR_STARS = 60;
+int MID_STARS = 40;
+int NEAR_STARS = 20;
+
+// glow + dot
+void drawStar(float x, float y, float diameter)
+{
+  fill(255, 255, 255, 60);
+  ellipse(x, y, diameter*3, diameter*3);
+  fill(255);
+  ellipse(x, y, diameter, diameter);
+}
+
+void setup()
+{
+  size(500, 400);
+  noStroke();
+}
+
+void draw()
+{
+  background(5, 5, 25);
+  offset += speed;
+
+  // far: small, slow
+  int k = 0;
+  while (k &lt; FAR_STARS)
+  {
+    drawStar((k*97 + offset) % width, (k*53) % height, 2);
+    k += 1;
+  }
+
+  // middle
+  k = 0;
+  while (k &lt; MID_STARS)
+  {
+    drawStar((k*131 + offset*2) % width, (k*71 + 20) % height, 3);
+    k += 1;
+  }
+
+  // near: big, fast
+  k = 0;
+  while (k &lt; NEAR_STARS)
+  {
+    drawStar((k*173 + offset*4) % width, (k*89 + 40) % height, 5);
+    k += 1;
+  }
+
+  // faster while the mouse is held
+  if (mousePressed &amp;&amp; speed &lt; 4)
+  {
+    speed += 0.05;
+  }
+  else if (!mousePressed &amp;&amp; speed &gt; 0.5)
+  {
+    speed -= 0.05;
+  }
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="starfield" data-title="Drifting starfield"
+                           aria-label="Use this sketch: Drifting starfield">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+              <li class="card" id="card-catch_game">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/catch_game-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="400">
+                  <img src="/shodomo/showcase/static/previews/catch_game.webp"
+                       width="320" height="400" alt="Catch falling apples for points, with a loop and a first function; one apple at a time and a loose catch test."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Catch the apples</h3>
+                <p class="card-meta"><span class="card-lines">60 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Catch the apples</span></summary>
+                  <p class="card-summary">Catch falling apples for points, with a loop and a first function; one apple at a time and a loose catch test.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Catch the apples</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-catch_game-1">catch_game.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-catch_game-1"><code>float appleX = 200;
+float appleY = 0;
+float fallSpeed = 3;
+//float fallSpeed = 5;
+int score = 0;
+int missed = 0;
+int BASKET_W = 80;
+int BASKET_Y = 450;
+
+void setup() {
+  size(400, 500);
+  textSize(20);
+}
+
+void draw() {
+  background(200, 235, 255);
+  appleY = appleY + fallSpeed;
+
+  if (appleY &gt; BASKET_Y - 10 &amp;&amp; appleX &gt; mouseX - BASKET_W / 2 &amp;&amp; appleX &lt; mouseX + BASKET_W / 2) {
+    score = score + 1;
+    resetApple();
+  } else if (appleY &gt; height) {
+    missed = missed + 1;
+    resetApple();
+  }
+
+  fill(220, 30, 30);
+  ellipse(appleX, appleY, 24, 24);
+  stroke(90, 60, 20);
+  line(appleX, appleY - 12, appleX + 3, appleY - 20);
+  noStroke();
+
+  fill(150, 100, 50);
+  rect(mouseX - BASKET_W / 2, BASKET_Y, BASKET_W, 30);
+
+  stroke(40, 140, 40);
+  for (int n = 0; n &lt; width; n = n + 8) {
+    line(n, height, n + 4, height - 12);
+  }
+  noStroke();
+
+  fill(0);
+  text(&#34;Score: &#34; + score, 10, 30);
+  text(&#34;Missed: &#34; + missed, 10, 55);
+}
+
+void keyPressed() {
+  if (key == &#39;r&#39;) {
+    score = 0;
+    missed = 0;
+    fallSpeed = 3;
+    resetApple();
+  }
+}
+
+void resetApple() {
+  appleY = 0;
+  appleX = random(20, width - 20);
+  fallSpeed = fallSpeed + 0.2;
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="catch_game" data-title="Catch the apples"
+                           aria-label="Use this sketch: Catch the apples">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+              <li class="card" id="card-countdown_timer">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/countdown_timer-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="320">
+                  <img src="/shodomo/showcase/static/previews/countdown_timer.webp"
+                       width="320" height="320" alt="A ten-second countdown as a ring of dots, with a loop, a helper function and a restart key; many fixed positions."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Countdown timer</h3>
+                <p class="card-meta"><span class="card-lines">69 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Countdown timer</span></summary>
+                  <p class="card-summary">A ten-second countdown as a ring of dots, with a loop, a helper function and a restart key; many fixed positions.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Countdown timer</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-countdown_timer-1">countdown_timer.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-countdown_timer-1"><code>int startTime;
+int total = 10;
+int centreX = 200;
+int centreY = 200;
+int ringRadius = 140;
+
+void setup()
+{
+    size(400, 400);
+    startTime = millis();
+    textAlign(CENTER, CENTER);
+}
+
+void draw()
+{
+    background(30);
+    int elapsed = (millis()-startTime)/1000;
+    int left = total-elapsed;
+    if (left &lt; 0)
+    {
+        left = 0;
+    }
+    noFill();
+    stroke(90);
+    rect(20, 20, 360, 360);
+    drawRing(left);
+
+    fill(255);
+    textSize(80);
+    text(left, centreX, centreY-10);
+    if (left &lt;= 3 &amp;&amp; left &gt; 0)
+    {
+        textSize(24);
+        text(&#34;Nearly there...&#34;, centreX, centreY+60);
+    }
+    else if (left == 0)
+    {
+        textSize(30);
+        fill(255, 90, 90);
+        text(&#34;Time&#39;s up!&#34;, centreX, centreY+100);
+    }
+}
+
+void keyPressed()
+{
+    startTime = millis();
+}
+
+/*
+ * One dot per second, round the ring.
+ * A dot stays lit while its second is still to come.
+ */
+void drawRing(int secondsLeft)
+{
+    noStroke();
+    for (int i = 0; i &lt; total; i = i+1)
+    {
+        if (i &lt; secondsLeft)
+        {
+            fill(80, 200, 120);
+        }
+        else
+        {
+            fill(70);
+        }
+        float angle = TWO_PI*i/total;
+        ellipse(centreX+ringRadius*sin(angle), centreY-ringRadius*cos(angle), 30, 30);
+    }
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="countdown_timer" data-title="Countdown timer"
+                           aria-label="Use this sketch: Countdown timer">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+              <li class="card" id="card-colour_mixer">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/colour_mixer-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="320">
+                  <img src="/shodomo/showcase/static/previews/colour_mixer.webp"
+                       width="320" height="320" alt="Drag three bars to mix a colour; a helper draws each bar, but the drag code repeats and one name breaks the pattern."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Colour mixer</h3>
+                <p class="card-meta"><span class="card-lines">69 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Colour mixer</span></summary>
+                  <p class="card-summary">Drag three bars to mix a colour; a helper draws each bar, but the drag code repeats and one name breaks the pattern.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Colour mixer</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-colour_mixer-1">colour_mixer.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-colour_mixer-1"><code>float redLevel=128;
+float greenLevel=64;
+float Blue_level=200;
+float barLeft=50;
+float barLength=255;
+
+// one bar
+void drawBar(float y,float level,color barColour)
+{
+	fill(255);
+	rect(barLeft,y,barLength,30);
+	fill(barColour);
+	rect(barLeft,y,level,30);
+}
+
+void setup()
+{
+	size(400,400);
+	textSize(16);
+}
+
+void draw()
+{
+	background(230);
+	noStroke();
+	drawBar(50,redLevel,color(255,0,0));
+	drawBar(110,greenLevel,color(0,255,0));
+	drawBar(170,Blue_level,color(0,0,255));
+
+	// the mix
+	fill(redLevel,greenLevel,Blue_level);
+	rect(barLeft,240,barLength,120);
+
+	// ticks
+	stroke(120);
+	for (int k=0;k&lt;=5;k++)
+	{
+		line(barLeft+k*51,205,barLeft+k*51,215);
+	}
+
+	fill(0);
+	text(int(redLevel)+&#34;, &#34;+int(greenLevel)+&#34;, &#34;+int(Blue_level),barLeft,385);
+}
+
+void mouseDragged()
+{
+	// TODO: same thing three times, tidy this up
+	float level=mouseX-barLeft;
+	if (level&lt;0)
+	{
+		level=0;
+	}
+	if (level&gt;barLength)
+	{
+		level=barLength;
+	}
+	if (mouseY&gt;50 &amp;&amp; mouseY&lt;80)
+	{
+		redLevel=level;
+	}
+	else if (mouseY&gt;110 &amp;&amp; mouseY&lt;140)
+	{
+		greenLevel=level;
+	}
+	else if (mouseY&gt;170 &amp;&amp; mouseY&lt;200)
+	{
+		Blue_level=level;
+	}
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="colour_mixer" data-title="Colour mixer"
+                           aria-label="Use this sketch: Colour mixer">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </details>
+        
+        <details class="band" id="band-4">
+          <summary class="band-summary">
+            <span class="band-tag band-step-4" aria-hidden="true"><span class="pip is-on"></span><span class="pip is-on"></span><span class="pip is-on"></span><span class="pip is-on"></span><span class="pip"></span></span>
+            <span class="band-text">
+              <span class="band-name">Solid</span>
+              <span class="band-stage">Later in the unit · 4 sketches</span>
+            </span>
+            <span class="chevron" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="16" height="16" focusable="false">
+                <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                      d="M3.5 6 8 10.5 12.5 6"/>
+              </svg>
+            </span>
+          </summary>
+          <div class="band-body">
+            <p class="band-blurb">Functions with parameters and returns, arrays with loops; feedback starts pointing at classes.</p>
+            <p class="band-topics">Feedback covers: Getting Started, Variables, Conditionals, Iteration, Functions, Classes, Arrays</p>
+            <ul class="cards">
+              <li class="card" id="card-bar_chart">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/bar_chart-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="278">
+                  <img src="/shodomo/showcase/static/previews/bar_chart.webp"
+                       width="320" height="278" alt="A week of step counts as a bar chart, with functions that take an array and return values; the data is typed in."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Step counter chart</h3>
+                <p class="card-meta"><span class="card-lines">62 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Step counter chart</span></summary>
+                  <p class="card-summary">A week of step counts as a bar chart, with functions that take an array and return values; the data is typed in.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Step counter chart</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-bar_chart-1">bar_chart.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-bar_chart-1"><code>String[] days={&#34;Mon&#34;,&#34;Tue&#34;,&#34;Wed&#34;,&#34;Thu&#34;,&#34;Fri&#34;,&#34;Sat&#34;,&#34;Sun&#34;};
+int[] steps={6400,8200,5100,9900,7300,12000,4300};
+float chartLeft=50;
+float chartBottom=350;
+float chartHeight=260;
+float barWidth=40;
+float gap=15;
+
+int largest(int[] values) {
+	int best=values[0];
+	for (int day=1;day&lt;values.length;day+=1) {
+		if (values[day]&gt;best) {
+			best=values[day];
+		}
+	}
+	return best;
+}
+
+int total(int[] values) {
+	int sum=0;
+	for (int day=0;day&lt;values.length;day+=1) {
+		sum=sum+values[day];
+	}
+	return sum;
+}
+
+float barHeight(int value,int most) {
+	return map(value,0,most,0,chartHeight); // tallest bar = chartHeight
+}
+
+void setup() {
+	size(460,400);
+	textAlign(CENTER);
+}
+
+void draw() {
+	background(250);
+	noStroke();
+	int most=largest(steps);
+	for (int day=0;day&lt;steps.length;day+=1) {
+		float x=chartLeft+day*(barWidth+gap);
+		float h=barHeight(steps[day],most);
+		if (steps[day]==most) {
+			fill(230,180,30); // gold = best day
+		} else {
+			fill(90,140,200);
+		}
+		rect(x,chartBottom-h,barWidth,h);
+		fill(0);
+		text(days[day],x+barWidth/2,chartBottom+20);
+		if (mouseX&gt;x &amp;&amp; mouseX&lt;x+barWidth) {
+			text(steps[day],x+barWidth/2,chartBottom-h-8); // only for the bar under the mouse
+		}
+	}
+	text(&#34;Week total: &#34;+total(steps),width/2,30);
+}
+
+void keyPressed() {
+	for (int day=0;day&lt;steps.length;day+=1) {
+		steps[day]=int(random(3000,14000)); // made-up numbers
+	}
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="bar_chart" data-title="Step counter chart"
+                           aria-label="Use this sketch: Step counter chart">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+              <li class="card" id="card-simple_piano">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/simple_piano-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="267">
+                  <img src="/shodomo/showcase/static/previews/simple_piano.webp"
+                       width="320" height="267" alt="Eight keys light up from the mouse or keyboard; arrays and small, well-named functions, with the note names typed in."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Simple piano</h3>
+                <p class="card-meta"><span class="card-lines">80 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Simple piano</span></summary>
+                  <p class="card-summary">Eight keys light up from the mouse or keyboard; arrays and small, well-named functions, with the note names typed in.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Simple piano</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-simple_piano-1">simple_piano.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-simple_piano-1"><code>// The note names are in the same order as the white keys, left to right.
+String[] notes = {&#34;C&#34;, &#34;D&#34;, &#34;E&#34;, &#34;F&#34;, &#34;G&#34;, &#34;A&#34;, &#34;B&#34;, &#34;C&#34;};
+String letters = &#34;asdfghjk&#34;;
+float[] glow = new float[8];
+float keyWidth = 60;
+int lastNote = -1;
+
+void setup()
+{
+  size(480, 400);
+  textAlign(CENTER, CENTER);
+  textSize(28);
+}
+
+void draw()
+{
+  background(40);
+  stroke(0);
+  // Each white key is drawn and then its glow is allowed to die away a little.
+  for (int k = 0; k &lt; glow.length; k += 1)
+  {
+    drawWhiteKey(k);
+    glow[k] = glow[k] * 0.92;
+  }
+  drawBlackKeys();
+  if (lastNote &gt;= 0)
+  {
+    fill(255);
+    text(notes[lastNote], width / 2, 40);
+  }
+}
+
+// A white key is drawn yellow while it is still glowing from being played.
+void drawWhiteKey(int k)
+{
+  fill(255, 255, 255 - glow[k]);
+  rect(k * keyWidth, 80, keyWidth, 260);
+}
+
+// The black keys sit between the white ones, but there is none after E or B.
+void drawBlackKeys()
+{
+  fill(0);
+  for (int k = 0; k &lt; 7; k += 1)
+  {
+    if (k != 2 &amp;&amp; k != 6)
+    {
+      rect((k + 1) * keyWidth - 18, 80, 36, 156);
+    }
+  }
+}
+
+// This lights up a key and remembers it, as long as the number is a real key.
+void play(int k)
+{
+  if (k &gt;= 0 &amp;&amp; k &lt; glow.length)
+  {
+    glow[k] = 255;
+    lastNote = k;
+  }
+}
+
+// This works out which white key is under a given x position.
+int whiteKeyUnder(float x)
+{
+  return floor(x / keyWidth);
+}
+
+void mousePressed()
+{
+  if (mouseY &gt; 80 &amp;&amp; mouseY &lt; 340)
+  {
+    play(whiteKeyUnder(mouseX));
+  }
+}
+
+void keyPressed()
+{
+  play(letters.indexOf(key));
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="simple_piano" data-title="Simple piano"
+                           aria-label="Use this sketch: Simple piano">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+              <li class="card" id="card-paint_tool">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/paint_tool-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="240">
+                  <img src="/shodomo/showcase/static/previews/paint_tool.webp"
+                       width="320" height="240" alt="A paint program with a palette, brush sizes and clear; tidy event functions and helpers, and a few fixed positions."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Paint tool</h3>
+                <p class="card-meta"><span class="card-lines">91 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Paint tool</span></summary>
+                  <p class="card-summary">A paint program with a palette, brush sizes and clear; tidy event functions and helpers, and a few fixed positions.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Paint tool</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-paint_tool-1">paint_tool.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-paint_tool-1"><code>// palette colours (set in setup)
+color[] palette = new color[6];
+int chosen = 0;
+float SWATCH = 50;
+float MAX_BRUSH = 40;
+float brushSize = 6;
+float lastX;
+float lastY;
+float brushX;
+float brushY;
+boolean painting = false;
+boolean clearCanvas = true;
+
+void setup() {
+	size(600, 450);
+	palette[0] = color(20, 20, 20);
+	palette[1] = color(220, 40, 40);
+	palette[2] = color(240, 170, 20);
+	palette[3] = color(40, 160, 70);
+	palette[4] = color(40, 90, 210);
+	palette[5] = color(255, 255, 255);
+}
+
+void draw() {
+	// only cleared on c, so paint stays
+	if (clearCanvas) {
+		background(255);
+		clearCanvas = false;
+	}
+	if (painting) {
+		stroke(palette[chosen]);
+		strokeWeight(brushSize);
+		line(lastX, lastY, brushX, brushY);
+		lastX = brushX;
+		lastY = brushY;
+	}
+	drawPalette();
+}
+
+// swatches down the left, ring round the chosen one
+void drawPalette() {
+	strokeWeight(2);
+	for (int idx = 0; idx &lt; palette.length; idx = idx + 1) {
+		stroke(120);
+		fill(palette[idx]);
+		rect(0, idx * SWATCH, SWATCH, SWATCH);
+		if (idx == chosen) {
+			noFill();
+			stroke(255, 0, 255);
+			ellipse(SWATCH / 2, idx * SWATCH + SWATCH / 2, 20, 20);
+		}
+	}
+}
+
+// on the palette strip?
+boolean onPalette(float x, float y) {
+	return x &lt; SWATCH &amp;&amp; y &lt; SWATCH * palette.length;
+}
+
+void mousePressed() {
+	if (onPalette(mouseX, mouseY)) {
+		chosen = int(mouseY / SWATCH);
+	} else {
+		lastX = mouseX;
+		lastY = mouseY;
+		brushX = mouseX;
+		brushY = mouseY;
+		painting = true;
+	}
+}
+
+// mouse moving with a button down
+void mouseDragged() {
+	brushX = mouseX;
+	brushY = mouseY;
+}
+
+void mouseReleased() {
+	painting = false;
+}
+
+void keyPressed() {
+	// c clears, + and - for brush size
+	if (key == &#39;c&#39;) {
+		clearCanvas = true;
+	} else if (key == &#39;+&#39; &amp;&amp; brushSize &lt; MAX_BRUSH) {
+		brushSize = brushSize + 2;
+	} else if (key == &#39;-&#39; &amp;&amp; brushSize &gt; 2) {
+		brushSize = brushSize - 2;
+	}
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="paint_tool" data-title="Paint tool"
+                           aria-label="Use this sketch: Paint tool">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+              <li class="card" id="card-typing_echo">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/typing_echo-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="256">
+                  <img src="/shodomo/showcase/static/previews/typing_echo.webp"
+                       width="320" height="256" alt="Each typed line moves up a row on Enter and fades; works well but uses a switch, ?: and a for-each loop."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Typing echo</h3>
+                <p class="card-meta"><span class="badge">Uses features the unit has not taught</span><span class="card-lines">66 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Typing echo</span></summary>
+                  <p class="card-summary">Each typed line moves up a row on Enter and fades; works well but uses a switch, ?: and a for-each loop.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Typing echo</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-typing_echo-1">typing_echo.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-typing_echo-1"><code>// what I have typed so far on this line
+String typed = &#34;&#34;;
+String[] echoes = new String[6];
+float[] fades = new float[6];
+int blinkTimer = 0;
+
+// I move every line up a row and put the newest one at the bottom, fully bright
+void addEcho(String words) {
+    for (int i = 0; i &lt; echoes.length - 1; i++) {
+        echoes[i] = echoes[i + 1];
+        fades[i] = fades[i + 1];
+    }
+    echoes[echoes.length - 1] = words;
+    fades[fades.length - 1] = 255;
+}
+
+void setup() {
+    size(500, 400);
+    textAlign(CENTER, CENTER);
+    for (int i = 0; i &lt; echoes.length; i++) {
+        echoes[i] = &#34;&#34;;
+    }
+}
+
+void draw() {
+    background(20, 25, 40);
+
+    // I draw the old lines first, higher up means older
+    textSize(18);
+    int row = 0;
+    for (String words : echoes) {
+        fill(180, 200, 255, fades[row]);
+        text(words, width / 2, 35 + row * 35);
+        row = row + 1;
+    }
+    // a slow fade, so a line lasts about fifteen seconds
+    for (int i = 0; i &lt; fades.length; i++) {
+        fades[i] = fades[i] &gt; 0.3 ? fades[i] - 0.3 : 0;
+    }
+
+    // then the line I am typing, with a blinking cursor
+    blinkTimer = (blinkTimer + 1) % 60;
+    String cursor = blinkTimer &lt; 30 ? &#34;_&#34; : &#34; &#34;;
+    textSize(28);
+    fill(255);
+    text(typed + cursor, width / 2, 330);
+}
+
+void keyPressed() {
+    switch (key) {
+        case ENTER:
+        case RETURN:
+            addEcho(typed);
+            typed = &#34;&#34;;
+            break;
+        case BACKSPACE:
+            if (typed.length() &gt; 0) {
+                typed = typed.substring(0, typed.length() - 1);
+            }
+            break;
+        default:
+            if (key != CODED) {
+                typed = typed + key;
+            }
+    }
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="typing_echo" data-title="Typing echo"
+                           aria-label="Use this sketch: Typing echo">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </details>
+        
+        <details class="band" id="band-5">
+          <summary class="band-summary">
+            <span class="band-tag band-step-5" aria-hidden="true"><span class="pip is-on"></span><span class="pip is-on"></span><span class="pip is-on"></span><span class="pip is-on"></span><span class="pip is-on"></span></span>
+            <span class="band-text">
+              <span class="band-name">Strong</span>
+              <span class="band-stage">End of the unit · 4 sketches</span>
+            </span>
+            <span class="chevron" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="16" height="16" focusable="false">
+                <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                      d="M3.5 6 8 10.5 12.5 6"/>
+              </svg>
+            </span>
+          </summary>
+          <div class="band-body">
+            <p class="band-blurb">Well-designed classes and arrays of objects, cleanly organised and consistently written.</p>
+            <p class="band-topics">Feedback covers: Getting Started, Variables, Conditionals, Iteration, Functions, Classes, Arrays, Event Handling</p>
+            <ul class="cards">
+              <li class="card" id="card-fish_tank">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/fish_tank-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="213">
+                  <img src="/shodomo/showcase/static/previews/fish_tank.webp"
+                       width="320" height="213" alt="Fish objects swim past rising bubbles and clicking adds more; a well-built class with almost nothing left to fix."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Fish tank</h3>
+                <p class="card-meta"><span class="card-lines">98 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Fish tank</span></summary>
+                  <p class="card-summary">Fish objects swim past rising bubbles and clicking adds more; a well-built class with almost nothing left to fix.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Fish tank</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-fish_tank-1">fish_tank.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-fish_tank-1"><code>int maxFish = 12;
+Fish[] school = new Fish[maxFish];
+int fishCount = 0;
+float[] bubbleX = new float[15];
+float[] bubbleY = new float[15];
+float sandDepth = 40;
+
+void setup() {
+  size(600, 400);
+  for (int idx = 0; idx &lt; 4; idx++) {
+    addFish(random(width), random(sandDepth, height-sandDepth*2));
+  }
+  for (int idx = 0; idx &lt; bubbleX.length; idx++) {
+    bubbleX[idx] = random(width);
+    bubbleY[idx] = random(height);
+  }
+}
+
+void draw() {
+  background(40, 110, 170);
+  noStroke();
+  drawBubbles();
+  fill(220, 200, 140);
+  ellipse(width/2, height, width*1.5, sandDepth*2);
+  for (int idx = 0; idx &lt; fishCount; idx++) {
+    school[idx].swim();
+    school[idx].drawFish();
+  }
+  fill(255);
+  text(&#34;fish in the tank: &#34; + fishCount, sandDepth, sandDepth);
+  text(&#34;average length: &#34; + round(averageLength(school, fishCount)), sandDepth, sandDepth*1.6);
+}
+
+/* puts a new fish in the tank at (x, y) */
+void addFish(float x, float y) {
+  school[fishCount] = new Fish(x, y);
+  fishCount++;
+}
+
+/* mean body length of the first count fish in the array */
+float averageLength(Fish[] fish, int count) {
+  float total = 0;
+  for (int idx = 0; idx &lt; count; idx++) {
+    total = total + fish[idx].bodyLength;
+  }
+  return total/count;
+}
+
+/* bubbles rise, then wrap round to the bottom again */
+void drawBubbles() {
+  fill(220, 240, 255, 120);
+  for (int idx = 0; idx &lt; bubbleY.length; idx++) {
+    bubbleY[idx] = (bubbleY[idx] - 1.5 + height) % height;
+    ellipse(bubbleX[idx], bubbleY[idx], 8, 8);
+  }
+}
+
+void mousePressed() {
+  if (mouseY &lt; height-sandDepth &amp;&amp; fishCount &lt; maxFish) {
+    addFish(mouseX, mouseY);
+  }
+}
+</code></pre>
+                      </figure>
+                      <figure class="code-file">
+                        <figcaption id="code-fish_tank-2">Fish.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-fish_tank-2"><code>class Fish {
+  float x;
+  float y;
+  float speed;
+  float bodyLength;
+  color colour;
+  int direction = 1;
+
+  Fish(float atX, float atY) {
+    x = atX;
+    y = atY;
+    speed = random(1, 2.5);
+    bodyLength = random(30, 50);
+    colour = color(random(180, 255), random(80, 200), random(60));
+  }
+
+  /* one step along; reverses at either side */
+  void swim() {
+    x = x + speed*direction;
+    if (x &gt; width) {
+      direction = -1;
+    } else if (x &lt; 0) {
+      direction = 1;
+    }
+  }
+
+  void drawFish() {
+    float tailX = x - direction*bodyLength/2;
+    float finX = tailX - direction*15;
+    fill(colour);
+    ellipse(x, y, bodyLength, bodyLength/2);
+    triangle(tailX, y, finX, y-10, finX, y+10);
+    fill(0);
+    ellipse(x + direction*bodyLength/4, y-3, 4, 4);
+  }
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="fish_tank" data-title="Fish tank"
+                           aria-label="Use this sketch: Fish tank">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+              <li class="card" id="card-constellations">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/constellations-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="213">
+                  <img src="/shodomo/showcase/static/previews/constellations.webp"
+                       width="320" height="213" alt="Click to place stars that join into constellations; a Star class kept in an array, with keys to start again."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Constellation drawer</h3>
+                <p class="card-meta"><span class="card-lines">76 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Constellation drawer</span></summary>
+                  <p class="card-summary">Click to place stars that join into constellations; a Star class kept in an array, with keys to start again.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Constellation drawer</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-constellations-1">constellations.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-constellations-1"><code>Star[] stars=new Star[40];
+int nStars=0;
+int constellation=0;
+
+void setup() {
+    size(600,400);
+}
+
+void draw() {
+    background(10,12,35);
+    stroke(120,140,220);
+    int star=1;
+    while (star&lt;nStars) {
+        if (stars[star].sameGroup(stars[star-1])) {  // same constellation: join them
+            line(stars[star-1].x,stars[star-1].y,stars[star].x,stars[star].y);
+        }
+        star++;
+    }
+    noStroke();
+    for (int s=0; s&lt;nStars; s++) {
+        stars[s].twinkle();
+        stars[s].show();
+    }
+    fill(200);
+    text(nStars+&#34; stars, &#34;+(constellation+1)+&#34; constellations&#34;,20,height-20);
+}
+
+void addStar(float x,float y) {
+    if (nStars&lt;40) {  // the array is full at 40
+        stars[nStars]=new Star(x,y,constellation);
+        nStars++;
+    }
+}
+
+void mousePressed() {
+    addStar(mouseX,mouseY);
+}
+
+void keyPressed() {
+    if (key==&#39;n&#39;||key==&#39;N&#39;) {  // start a new constellation
+        constellation++;
+    } else if (key==&#39;c&#39;||key==&#39;C&#39;) {
+        nStars=0;  // forget them all
+        constellation=0;
+    }
+}
+</code></pre>
+                      </figure>
+                      <figure class="code-file">
+                        <figcaption id="code-constellations-2">Star.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-constellations-2"><code>class Star {
+    float x;
+    float y;
+    int group;         // which constellation it is in
+    float glow=255;
+    float phase;       // where it is in its twinkle
+
+    Star(float startX,float startY,int groupNumber) {
+        x=startX;
+        y=startY;
+        group=groupNumber;
+        phase=random(TWO_PI);
+    }
+
+    void twinkle() {
+        phase=phase+0.08;
+        glow=180+75*sin(phase);  // between 105 and 255
+    }
+
+    boolean sameGroup(Star other) {
+        return group==other.group;
+    }
+
+    void show() {
+        fill(255,255,220,glow/4);
+        ellipse(x,y,18,18);
+        fill(255,255,220,glow);
+        ellipse(x,y,7,7);
+    }
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="constellations" data-title="Constellation drawer"
+                           aria-label="Use this sketch: Constellation drawer">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+              <li class="card" id="card-tile_grid">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/tile_grid-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="256">
+                  <img src="/shodomo/showcase/static/previews/tile_grid.webp"
+                       width="320" height="256" alt="A grid of Tile objects that swell near the mouse and flip when clicked; clean class design, few functions outside it."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Reactive tiles</h3>
+                <p class="card-meta"><span class="card-lines">84 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Reactive tiles</span></summary>
+                  <p class="card-summary">A grid of Tile objects that swell near the mouse and flip when clicked; clean class design, few functions outside it.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Reactive tiles</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-tile_grid-1">tile_grid.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-tile_grid-1"><code>int COLUMNS = 10;
+int ROWS = 8;
+float TILE_SIZE = 50;
+float REACH = 120;
+Tile[] tiles = new Tile[COLUMNS * ROWS];
+boolean mouseHasMoved = false;
+
+void setup() {
+    size(500, 400);
+    rectMode(CENTER);
+    for (int idx = 0; idx &lt; tiles.length; idx += 1) {
+        float x = (idx % COLUMNS) * TILE_SIZE + TILE_SIZE / 2;
+        float y = (idx / COLUMNS) * TILE_SIZE + TILE_SIZE / 2;
+        tiles[idx] = new Tile(x, y, TILE_SIZE);
+    }
+}
+
+void draw() {
+    background(25);
+    noStroke();
+    for (int idx = 0; idx &lt; tiles.length; idx += 1) {
+        if (mouseHasMoved) {
+            tiles[idx].react(mouseX, mouseY, REACH);
+        }
+        tiles[idx].show();
+    }
+}
+
+void mouseMoved() {
+    mouseHasMoved = true;
+}
+
+void mousePressed() {
+    for (int idx = 0; idx &lt; tiles.length; idx += 1) {
+        if (tiles[idx].contains(mouseX, mouseY)) {
+            tiles[idx].flip();
+        }
+    }
+}
+</code></pre>
+                      </figure>
+                      <figure class="code-file">
+                        <figcaption id="code-tile_grid-2">Tile.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-tile_grid-2"><code>class Tile {
+    float x;
+    float y;
+    float side;
+    float grow = 0;
+    boolean flipped = false;
+
+    Tile(float cx, float cy, float w) {
+        x = cx;
+        y = cy;
+        side = w;
+    }
+
+    // grow eases towards 1 when (mx, my) is close, 0 when far
+    void react(float mx, float my, float range) {
+        float target = 0;
+        float d = dist(x, y, mx, my);
+        if (d &lt; range) {
+            target = 1 - d / range;
+        }
+        grow += (target - grow) * 0.2;
+    }
+
+    boolean contains(float qx, float qy) {
+        return abs(qx - x) &lt; side / 2 &amp;&amp; abs(qy - y) &lt; side / 2;
+    }
+
+    void flip() {
+        flipped = !flipped;
+    }
+
+    void show() {
+        if (flipped) {
+            fill(240, 120 + 100 * grow, 60);
+        } else {
+            fill(60, 120 + 100 * grow, 220);
+        }
+        float drawn = side * (0.6 + 0.35 * grow);
+        rect(x, y, drawn, drawn, 6);
+        if (flipped) {
+            fill(255);
+            ellipse(x, y, drawn / 4, drawn / 4);
+        }
+    }
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="tile_grid" data-title="Reactive tiles"
+                           aria-label="Use this sketch: Reactive tiles">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+              <li class="card" id="card-fireworks">
+                <picture class="card-preview">
+                  <source srcset="/shodomo/showcase/static/previews/fireworks-still.webp"
+                          media="(prefers-reduced-motion: reduce)" width="320" height="240">
+                  <img src="/shodomo/showcase/static/previews/fireworks.webp"
+                       width="320" height="240" alt="Clicks set off bursts from a reusable pool of Spark objects that fall and fade; well organised with a few loose ends."
+                       loading="lazy" decoding="async">
+                </picture>
+                <h3 class="card-title">Fireworks display</h3>
+                <p class="card-meta"><span class="card-lines">94 lines</span>
+                </p>
+                <details class="card-about">
+                  <summary>About this sketch<span class="visually-hidden">: Fireworks display</span></summary>
+                  <p class="card-summary">Clicks set off bursts from a reusable pool of Spark objects that fall and fade; well organised with a few loose ends.</p>
+                </details>
+                <div class="card-actions">
+                  <details class="card-code">
+                    <summary class="btn btn-quiet">View code<span class="visually-hidden">: Fireworks display</span></summary>
+                    <div class="code-files">
+                      <figure class="code-file">
+                        <figcaption id="code-fireworks-1">fireworks.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-fireworks-1"><code>Spark[] sparks = new Spark[300];
+int nextSpark = 0;
+
+void setup() {
+	size(600, 450);
+	for (int n = 0; n &lt; 300; ++n) {
+		sparks[n] = new Spark(0.05);
+	}
+}
+
+void draw() {
+	background(5, 5, 20);
+	for (int n = 0; n &lt; 300; ++n) {
+		if (sparks[n].alive()) {
+			sparks[n].update();
+			sparks[n].render();
+		}
+	}
+	fill(150);
+	text(&#34;Sparks in the air: &#34; + liveSparks(), 20, 20);
+}
+
+// small burst for the left button, a big one for any other
+void mousePressed() {
+	if (mouseButton == LEFT) {
+		burst(mouseX, mouseY, 60);
+	} else {
+		burst(mouseX, mouseY, 150);
+	}
+}
+
+// reuses the oldest sparks, so there are never more than 300
+void burst(float x, float y, int count) {
+	color colour = color(random(150, 255), random(100, 255), random(100, 255));
+	for (int n = 0; n &lt; count; ++n) {
+		sparks[nextSpark].launch(x, y, colour);
+		nextSpark = (nextSpark+1) % 300;
+	}
+}
+
+int liveSparks() {
+	int alive = 0;
+	for (int n = 0; n &lt; 300; ++n) {
+		if (sparks[n].alive()) {
+			alive++;
+		}
+	}
+	return alive;
+}
+</code></pre>
+                      </figure>
+                      <figure class="code-file">
+                        <figcaption id="code-fireworks-2">Spark.pde</figcaption>
+                        <pre class="code" tabindex="0" aria-labelledby="code-fireworks-2"><code>class Spark {
+	float x;
+	float y;
+	float speedX;
+	float speedY;
+	float life = 0;
+	float pull;
+	color colour;
+
+	Spark(float gravityPull) {
+		pull = gravityPull;
+	}
+
+	// cos and sin of one random angle give the direction to fly off in
+	void launch(float fromX, float fromY, color c) {
+		float angle = random(TWO_PI);
+		float power = random(1, 4);
+		x = fromX;
+		y = fromY;
+		speedX = cos(angle)*power;
+		speedY = sin(angle)*power;
+		colour = c;
+		life = 255;
+	}
+
+	boolean alive() {
+		return life &gt; 0;
+	}
+
+	void update() {
+		x += speedX;
+		y += speedY;
+		speedY += pull;
+		life -= 3;
+	}
+
+	// short streak behind the bright head, so it looks like it&#39;s moving
+	void render() {
+		stroke(colour, life/2);
+		line(x, y, x - speedX*3, y - speedY*3);
+		noStroke();
+		fill(colour, life);
+		ellipse(x, y, 4, 4);
+	}
+}
+</code></pre>
+                      </figure>
+                    </div>
+                  </details>
+                  <label class="btn card-use">
+                    <input type="radio" name="sample" value="fireworks" data-title="Fireworks display"
+                           aria-label="Use this sketch: Fireworks display">
+                    <span class="card-use-off" aria-hidden="true">Use this sketch</span>
+                    <span class="card-use-on" aria-hidden="true">Selected</span>
+                  </label>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </details>
+        
+      </fieldset>
+      <p class="visually-hidden" id="gallery-status" aria-live="polite"></p>
+    </section>
+    
+
+    <section class="fsection" id="upload" tabindex="-1" aria-labelledby="add-submission-title">
+      <div class="fsection-head">
+        <button type="button" class="collapse-toggle" id="add-submission-toggle" aria-expanded="true"
+                aria-controls="add-submission" aria-labelledby="add-submission-title">
+          <span class="chevron" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="16" height="16" focusable="false">
+              <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                    d="M3.5 6 8 10.5 12.5 6"/>
+            </svg>
+          </span>
+        </button>
+        <h2 id="add-submission-title">Add submission</h2>
+      </div>
+
+      <div class="fsection-body" id="add-submission">
+        <p class="back-row"><a class="back-link" href="#gallery">Back to sketches</a></p><div class="form-row">
+          <div class="form-label"><span id="files-label">File submissions</span></div>
+          <div class="form-field">
+            <p class="fm-limits" id="file-hint">Maximum file size: 1 MB, maximum number of files: 1</p>
+            <div class="filemanager" id="filemanager">
+              <div class="fm-toolbar"><label class="fm-btn" for="file" title="Add a file">
+                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                    <circle cx="8" cy="8" r="6.5" fill="currentColor"/>
+                    <path fill="none" stroke="#6c757d" stroke-width="1.6" stroke-linecap="round" d="M8 5v6M5 8h6"/>
+                  </svg>
+                  <span class="visually-hidden">Add a file</span>
+                </label><span class="fm-views" aria-hidden="true">
+                  <span class="fm-view is-current">
+                    <svg viewBox="0 0 16 16" width="16" height="16" focusable="false">
+                      <path fill="none" stroke="currentColor" stroke-width="1.5" d="M2.75 2.75h10.5v10.5H2.75zM8 2.75v10.5M2.75 8h10.5"/>
+                    </svg>
+                  </span>
+                  <span class="fm-view">
+                    <svg viewBox="0 0 16 16" width="16" height="16" focusable="false">
+                      <path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                            d="M5.5 3.5h8M5.5 8h8M5.5 12.5h8"/>
+                      <path fill="currentColor" d="M1.5 2.5h2v2h-2zM1.5 7h2v2h-2zM1.5 11.5h2v2h-2z"/>
+                    </svg>
+                  </span>
+                  <span class="fm-view">
+                    <svg viewBox="0 0 16 16" width="16" height="16" focusable="false">
+                      <path fill="none" stroke="currentColor" stroke-width="1.5" d="M3 2v11h5M3 6h5"/>
+                      <path fill="currentColor" d="M1.5 1h4v3h-4zM8.5 4.5h6v3h-6zM8.5 11.5h6v3h-6z"/>
+                    </svg>
+                  </span>
+                </span>
+              </div>
+              <div class="fm-path">
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                  <path fill="currentColor" d="M1 3.5A1 1 0 0 1 2 2.5h4l1.5 1.75H14a1 1 0 0 1 1 1V13a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1z"/>
+                </svg>
+                <span>Files</span>
+              </div>
+              <div class="fm-content">
+                <label class="fm-drop" for="file">
+                  <svg class="fm-drop-icon" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false">
+                    <circle cx="24" cy="24" r="21.5" fill="none" stroke="currentColor" stroke-width="3"/>
+                    <path fill="currentColor" d="M20 11.5h8v13h6.5L24 36 13.5 24.5H20z"/>
+                  </svg>
+                  <span class="fm-drop-text">Uploads are closed in this public version. Pick a sketch above.</span>
+                </label><input type="file" id="file" disabled name="file" accept=".pde,.zip"
+                       aria-labelledby="files-label" aria-describedby="file-hint file-types">
+                <div class="fm-files" id="file-chosen" hidden>
+                  <div class="fm-file">
+                    <svg class="fm-file-icon" viewBox="0 0 32 40" width="32" height="40" aria-hidden="true" focusable="false">
+                      <path fill="#fff" stroke="currentColor" stroke-width="2" stroke-linejoin="round"
+                            d="M2 1.5h19l9 9v28H2z"/>
+                      <path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M21 1.5v9h9"/>
+                      <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M8 20h16M8 26h16M8 32h10"/>
+                    </svg>
+                    <span class="fm-file-name" id="file-name" aria-live="polite"></span>
+                    <button type="button" class="fm-file-remove" id="file-remove" aria-label="Remove the file">
+                      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                        <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div><div class="fm-files" id="sample-chosen" hidden>
+                  <div class="fm-file fm-file-sample">
+                    <svg class="fm-file-icon" viewBox="0 0 32 40" width="32" height="40" aria-hidden="true" focusable="false">
+                      <path fill="#fff" stroke="currentColor" stroke-width="2" stroke-linejoin="round"
+                            d="M2 1.5h19l9 9v28H2z"/>
+                      <path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M21 1.5v9h9"/>
+                      <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M8 20h16M8 26h16M8 32h10"/>
+                    </svg>
+                    <span class="fm-file-name" id="sample-name"></span>
+                    <button type="button" class="fm-file-remove" id="sample-remove" aria-label="Remove the sample">
+                      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                        <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="fm-types" id="file-types">
+              <p>Accepted file types:</p>
+              <ul>
+                <li>Archive (ZIP) <span class="ext">.zip</span></li>
+                <li>Text file <span class="ext">.pde</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-label"></div>
+          <div class="form-field">
+            <div class="agree" id="agree-box">
+              <input type="checkbox" id="agree" checked hidden name="agree" value="on">
+              <label for="agree" id="notice">This is a recorded walk-through: nothing you do here is sent anywhere.</label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="form-row form-actions">
+      <div class="form-label"></div>
+      <div class="form-field">
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+        <noscript><p class="form-error">This walk-through needs JavaScript to open the feedback.</p></noscript><div class="form-buttons">
+        <button type="submit" id="submit-file" class="btn btn-primary">Save changes</button>
+        <a class="btn btn-secondary" href="/shodomo/">Cancel</a>
+        </div>
+      </div>
+    </div>
+  </form>
+  
+
+  <h2 class="summary-title">Submission status</h2>
+  <table class="status status-summary">
+    <tbody>
+      <tr>
+        <th scope="row">Submission status</th>
+        <td>
+          <span id="status-text">No attempt</span>
+          <span id="job-progress" hidden>
+            <span id="job-status" aria-live="polite"></span>
+            <button type="button" class="btn" id="show-progress">Show progress</button>
+          </span>
+          
+        </td>
+      </tr>
+      <tr><th scope="row">Grading status</th><td>Not graded</td></tr>
+    </tbody>
+  </table>
+
+  </main>
+  
+  <dialog id="wait" class="wait" role="dialog" aria-modal="true" aria-labelledby="wait-title" tabindex="-1"
+          data-base="/shodomo">
+    <div class="wait-header">
+      <h2 id="wait-title">While you wait</h2>
+    </div>
+    <div class="wait-body">
+      <div class="wait-progress">
+        <span class="spinner" aria-hidden="true"></span>
+        <p class="wait-line" id="wait-line" aria-live="polite"></p>
+        <p class="visually-hidden" id="wait-announce" aria-live="polite"></p>
+      </div>
+      <p class="wait-error" id="wait-error" role="alert" hidden></p>
+      <p class="wait-stat" id="wait-stat" hidden></p>
+    </div>
+    <div class="wait-footer">
+      <button type="button" class="btn" id="wait-background">Keep waiting in the background</button>
+      <button type="button" class="btn" id="wait-close" hidden>Close</button>
+    </div>
+  </dialog>
+  <p class="visually-hidden" id="wait-announce-outside" aria-live="polite"></p>
+  <script type="application/json" id="usage-stats">{"items": [{"label": "rules check a sketch, depending on the stage of the unit. 127 of them give students feedback.", "prefix": "Up to", "value": "261"}, {"prefix": "More than", "value": "2,000", "label": "students have used this system"}, {"prefix": "More than", "value": "10,000", "label": "pieces of feedback delivered"}, {"value": "Winner", "label": "Faculty award for operational excellence, 2025"}, {"value": "Winner", "label": "Vice-Chancellor's Award for Excellence in Education, 2026"}, {"prefix": "Each submission was linked to about", "value": "3%", "label": "more on the final grade, up to 15%. A trend we observed, not a proven effect."}], "title": "While you wait"}</script>
+  <script src="/shodomo/showcase/static/box.js" defer></script>
+  <script type="application/json" id="tour-steps" data-storage-key="shodomo.tour.student.v1"
+          data-start-button="tour-start" data-block="#wait[open], #job-progress:not([hidden])"
+          data-return-focus="#gallery">[{"body": "A student has work they want feedback on. We have prepared twenty submissions for you, from a first attempt to polished work. Press View code to read one, then Use this sketch.", "open": "#band-1", "target": "#card-rocket", "title": "The loop starts with a submission"}, {"body": "A student would add their own sketch here. This site is a recording with nothing running behind it, so uploading is switched off.", "target": "#filemanager", "title": "In class, students upload their own"}, {"body": "This public version is a recording. Your choice stays in your browser, and the feedback you will see was written earlier by the real system.", "target": "#agree-box", "title": "Nothing is sent"}, {"body": "The loop only closes if feedback arrives while the work is still fresh. The live system checks a sketch and writes its feedback in about twenty seconds. Here the stored feedback opens after a short pause.", "target": "#submit-file", "title": "Feedback in seconds"}, {"body": "The same feedback reaches the teacher. See the class as a teacher sees it: the sketch you picked is there with the rest of the class.", "target": ".navbar-teacher", "title": "The other half of the loop"}]</script>
+  <script src="/shodomo/showcase/static/tour.js" defer></script>
+
+</body>
+</html>

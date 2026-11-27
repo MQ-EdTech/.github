@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><style>:root{color-scheme:light}body{max-width:60rem;margin:6px auto;color:#1d2125;background:#fff;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans","Liberation Sans",sans-serif;overflow-wrap:break-word}b,strong{font-weight:700}ul,ol{margin-top:4px;padding-left:1.5em}li{margin:2px 0}img{max-width:100%;height:auto}table,pre{display:block;max-width:100%;overflow-x:auto}pre,code{font-family:SFMono-Regular,Menlo,Consolas,monospace;font-size:.875em}</style></head><body><div style="color:#888;font-size:0.85em;margin-bottom:8px;">Submission #1 &mdash; 2026-11-21 16:06:57</div>
+<div style="margin-bottom:12px;font-style:italic;color:#555;">These suggestions were generated automatically by the Zita code quality tool. They are designed to help you improve your code, but they may occasionally be incorrect. If you're unsure about any suggestion, please ask your TA for clarification.</div>
+<div style="margin-bottom:10px;padding:8px 14px;background:#eef2ff;border-left:4px solid #6366f1;border-radius:4px;color:#3730a3;">Great job submitting your first sketch! It&#39;s wonderful that you&#39;re exploring Processing&#39;s drawing capabilities and getting comfortable with setup() and draw(). As you move forward, try playing with variables to make your sketch change and move—that&#39;s where the real magic happens!</div>
+<div style="margin-bottom:12px;padding:10px 14px;background:#f0fdf4;border-left:4px solid #22c55e;border-radius:4px;">
+<b style="color:#166534;">What you did well:</b>
+<ul style="margin:6px 0 0 0;padding-left:20px;">
+<li>Your sketch compiles and runs successfully with both setup() and draw() functions—you&#39;ve got the core Processing structure down!</li>
+<li>You&#39;re using multiple shapes to create a visual composition, which shows creativity and understanding of Processing&#39;s drawing commands.</li>
+<li>Your code is clean and readable, making it easy to follow what you&#39;re drawing.</li>
+</ul></div>
+<div style="margin-bottom:12px;padding:10px 14px;background:#fffbeb;border-left:4px solid #f59e0b;border-radius:4px;">
+<b style="color:#92400e;">Opportunities to grow:</b>
+<ul style="margin:6px 0 0 0;padding-left:20px;">
+<li>Try creating a variable to store a value you use more than once—for example, if you&#39;re using the same color or position in multiple places, assign it to a variable first.</li>
+<li>Experiment with doing arithmetic on variables, like `x = x + 5` or `speed = speed * 2`—this is a powerful way to make your sketch dynamic and responsive.</li>
+<li>Consider declaring local variables inside draw() with starting values, like `float movement = 3`, then use them to change positions or colors each frame.</li>
+</ul></div>
+<div style="margin-top:12px;margin-bottom:12px;">
+<div style="font-weight:bold;margin-bottom:4px;font-size:1.15em;">Rule Checklist</div>
+<div style="color:#888;font-size:0.9em;margin-bottom:10px;">This is a deterministic set of rules we run against your program &mdash; no AI is used in the rules checklist.</div>
+<div style="margin-bottom:6px;"><b>Getting Started</b> <span style="color:#888;font-size:0.85em;">5/5 passed</span></div>
+<ul style="list-style:none;padding-left:8px;margin-top:2px;">
+<li>&#9989; You&#39;re using multiple shapes in your sketch <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(Has2DShapesRule &mdash; Uses 2+ shape functions, e.g. rect(), ellipse(), line())</span></li>
+<li>&#9989; You&#39;ve included a draw() function <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasDrawRule &mdash; Defines a void draw() function)</span></li>
+<li>&#9989; You&#39;ve included a setup() function <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasSetupRule &mdash; Defines a void setup() function)</span></li>
+<li>&#9989; Your sketch has the standard Processing structure with setup() and draw() <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasStandardProcessingStructure &mdash; Defines both void setup() and void draw() with correct signatures)</span></li>
+<li>&#9989; Your code compiles successfully <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(DoesItBuildRule &mdash; Sketch parses into a valid syntax tree (aliased from ProcessingJavaBuildRule; no compilation — processing-java is not run))</span></li>
+</ul>
+<div style="margin-bottom:6px;"><b>Variables</b> <span style="color:#888;font-size:0.85em;">0/8 passed &middot; 7 more to unlock</span></div>
+<ul style="list-style:none;padding-left:8px;margin-top:2px;">
+<li>&#10060; Try doing arithmetic with your variables, like x = x + speed <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(GlobalVarArithmeticRule &mdash; Performs arithmetic on a global variable (write/modify))</span></li>
+<li>&#10060; Try declaring a variable to store a value you use more than once <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(GlobalVarDeclRule &mdash; Declares at least one global (main-tab) variable)</span></li>
+<li>&#10060; Try giving your global variable a starting value, like int score = 0 <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(GlobalVarInitRule &mdash; Declares at least one global variable with an initializer (e.g. int score = 0, not just int score))</span></li>
+<li>&#10060; Try using your global variable somewhere, like ellipse(score, 50, 5, 5) <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(GlobalVarUsageRule &mdash; Reads (uses) at least one global variable somewhere in the sketch)</span></li>
+<li>&#10060; Try declaring a variable inside a function, like float speed = 3 inside draw() <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasLocalVarDeclRule &mdash; At least one local variable is declared (Q3.5) — distinct from fields)</span></li>
+<li>&#10060; Try using your local variable after you declare it, like x = x + speed <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasLocalVarUseRule &mdash; At least one local variable is read or written after declaration (Q3.6))</span></li>
+<li>&#10060; Try doing arithmetic with a local variable inside a function <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(LocalVarArithmeticRule &mdash; Performs arithmetic on a local variable)</span></li>
+<li>&#10060; Try giving a local variable a starting value, like int speed = 3 <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(LocalVarInitRule &mdash; Declares at least one local variable with an initializer)</span></li>
+</ul>
+</div></body></html>

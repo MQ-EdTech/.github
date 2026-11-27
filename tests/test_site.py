@@ -1,0 +1,255 @@
+"""Checks for the MQ EdTech site: structure, wording rules, palette, privacy, and the tour's wiring.
+
+Run from the repository root:  python3 -m unittest discover -s tests -v
+Before going live:             RELEASE=1 python3 -m unittest discover -s tests -v
+"""
+
+import hashlib
+import json
+import os
+import re
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+UNSEEN = {"script", "style", "noscript", "title"}
+
+# The repository's own files, written before this site (the organisation's profile and its issue forms), the
+# tests and the font folder are not site text.
+# shodomo/ is generated and checked by its own generator (python -m showcase.freeze, in the showcase's repository).
+NOT_SITE = {".git", ".github", ".superpowers", "profile", "tests", "fonts", "node_modules", "shodomo"}
+TEXT_SUFFIXES = {".html", ".css", ".js", ".md", ".txt", ".svg", ""}
+
+
+def _site_files():
+    found = []
+    for path in sorted(ROOT.rglob("*")):
+        rel = path.relative_to(ROOT)
+        if not path.is_file() or NOT_SITE.intersection(rel.parts) or path.name.startswith(".DS_"):
+            continue
+        if path.suffix in TEXT_SUFFIXES and path.name not in {".nojekyll", ".gitignore"}:
+            found.append(path)
+    return found
+
+
+SITE_FILES = _site_files()
+
+
+class Page(HTMLParser):
+    """One page: its ids, every href and src, and the visible text inside any element that has an id."""
+
+    def __init__(self, raw):
+        super().__init__(convert_charrefs=True)
+        self.raw = raw
+        self.ids = set()
+        self.links = []
+        self.tags = []            # (tag, attrs) for every start tag
+        self._stack = []          # (tag, id or None)
+        self._text = {}           # id -> [text]
+        self._main = []
+        self.feed(raw)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        self.tags.append((tag, attrs))
+        if attrs.get("id"):
+            self.ids.add(attrs["id"])
+            self._text.setdefault(attrs["id"], [])
+        for name in ("href", "src"):
+            if attrs.get(name) is not None:
+                self.links.append(attrs[name])
+        if tag not in VOID:
+            self._stack.append((tag, attrs.get("id")))
+
+    def handle_endtag(self, tag):
+        for i in range(len(self._stack) - 1, -1, -1):
+            if self._stack[i][0] == tag:
+                del self._stack[i:]
+                break
+
+    def handle_data(self, data):
+        open_tags = [t for t, _ in self._stack]
+        if UNSEEN.intersection(open_tags):
+            return
+        for _, element_id in self._stack:
+            if element_id:
+                self._text[element_id].append(data)
+        if "main" in open_tags:
+            self._main.append(data)
+
+    def text_of(self, element_id):
+        return " ".join(" ".join(self._text[element_id]).split())
+
+    @property
+    def main_text(self):
+        return " ".join(" ".join(self._main).split())
+
+
+def load(rel_path):
+    return Page((ROOT / rel_path).read_text(encoding="utf-8"))
+
+
+def _luminance(colour):
+    channels = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def contrast(fg, bg):
+    """The WCAG 2 contrast ratio of two #rrggbb colours."""
+    hi, lo = sorted((_luminance(fg), _luminance(bg)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _is_remote(address):
+    return bool(re.match(r"\s*(?:[a-z][a-z0-9+.-]*:)?//", address, re.I))
+
+
+class Home(unittest.TestCase):
+    def setUp(self):
+        self.page = load("index.html")
+
+    def test_names_the_group(self):
+        self.assertIn("MQ EdTech", self.page.text_of("intro"))
+
+    def test_lists_shodomo(self):
+        self.assertIn("/shodomo/", self.page.links)
+        self.assertIn("Shodomo", self.page.text_of("projects"))
+
+    def test_lists_the_reference_validator(self):
+        self.assertIn("https://mq-edtech.github.io/apa7-reference-checker/", self.page.links)
+        self.assertIn("APA 7 Reference Validator", self.page.text_of("projects"))
+
+    def test_shows_the_logo_from_this_site(self):
+        logo = [attrs for tag, attrs in self.page.tags if tag == "img"]
+        self.assertEqual(len(logo), 1)
+        self.assertEqual(logo[0]["src"], "/logo.png")
+        self.assertTrue(logo[0]["width"].isdigit() and logo[0]["height"].isdigit())
+        self.assertIn("alt", logo[0])
+        self.assertLess((ROOT / "logo.png").stat().st_size, 300_000)
+
+    def test_icon(self):
+        self.assertIn(("link", "/favicon.ico"), [(tag, attrs.get("href")) for tag, attrs in self.page.tags])
+        self.assertEqual((ROOT / "favicon.ico").read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+
+    def test_has_footer(self):
+        self.assertIn("site-footer", self.page.ids)
+
+
+class NotFound(unittest.TestCase):
+    def test_links_home(self):
+        self.assertIn("/", load("404.html").links)
+
+
+class WholeSite(unittest.TestCase):
+    def test_nothing_leaves_the_site(self):
+        """Only a link a reader chooses to follow (<a href>) may point at another site."""
+        for path in SITE_FILES:
+            text = path.read_text(encoding="utf-8")
+            if path.suffix == ".html":
+                for tag, attrs in Page(text).tags:
+                    for name, value in attrs.items():
+                        loads = name in {"src", "srcset", "poster", "data", "action"} or (name == "href" and tag != "a")
+                        if loads and value:
+                            self.assertFalse(_is_remote(value), f"{path}: <{tag} {name}={value!r}>")
+            if path.suffix in {".html", ".css"}:
+                for address in re.findall(r"url\(\s*['\"]?([^'\")]+)", text):
+                    self.assertFalse(_is_remote(address), f"{path}: url({address})")
+                for address in re.findall(r"@import\s+['\"]([^'\"]+)", text):
+                    self.assertFalse(_is_remote(address), f"{path}: @import {address}")
+
+    def test_cname(self):
+        self.assertEqual((ROOT / "CNAME").read_text().strip(), "mq-edtech.org")
+
+    def test_forbidden_words(self):
+        patterns = [r"(?i)ilearn", r"\b[A-Z]{4}\d{4}\b", r"(?i)password", r"(?i)api_key",
+                    r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", r"\b\d{8}\b"]
+        for path in SITE_FILES:
+            text = path.read_text(encoding="utf-8")
+            for pattern in patterns:
+                self.assertIsNone(re.search(pattern, text), f"{path}: {pattern}")
+
+    def test_helpers(self):
+        self.assertAlmostEqual(contrast("#000000", "#ffffff"), 21.0, places=1)
+        self.assertGreaterEqual(contrast("#6b7280", "#f8f9fb"), 4.5)
+        self.assertTrue(_is_remote("https://example.org/a.css"))
+        self.assertTrue(_is_remote("//example.org/a.css"))
+        self.assertFalse(_is_remote("/home.css"))
+        self.assertFalse(_is_remote("fonts/inter.woff2"))
+
+
+LIGHT = {"--bg": "#f8f9fb", "--surface": "#ffffff", "--border": "#e5e7eb", "--text": "#1f2937",
+         "--text-secondary": "#6b7280", "--accent": "#4f46e5", "--band-bg": "#1a1d23", "--band-text": "#f3f4f6"}
+DARK = {"--bg": "#181825", "--surface": "#1e1e2e", "--border": "#313244", "--text": "#cdd6f4",
+        "--text-secondary": "#a6adc8", "--accent": "#a5b4fc"}
+DARK_BLOCK = "@media (prefers-color-scheme: dark)"
+
+
+def _blocks(css, opener):
+    """The text inside every `opener { ... }` block of a stylesheet, braces matched."""
+    found, at = [], css.find(opener)
+    while at != -1:
+        start = css.index("{", at) + 1
+        depth, i = 1, start
+        while depth:
+            depth += {"{": 1, "}": -1}.get(css[i], 0)
+            i += 1
+        found.append(css[start:i - 1])
+        at = css.find(opener, i)
+    return "\n".join(found)
+
+
+def _outside(css, opener):
+    """The stylesheet with every `opener { ... }` block taken out."""
+    out, at, last = [], css.find(opener), 0
+    while at != -1:
+        start = css.index("{", at) + 1
+        depth, i = 1, start
+        while depth:
+            depth += {"{": 1, "}": -1}.get(css[i], 0)
+            i += 1
+        out.append(css[last:at])
+        last = i
+        at = css.find(opener, i)
+    out.append(css[last:])
+    return "".join(out)
+
+
+def _declares(css, name, value):
+    return re.search(re.escape(name) + r"\s*:\s*" + re.escape(value) + r"\s*;", css) is not None
+
+
+class Shodomo(unittest.TestCase):
+    """shodomo/ is generated (the walk-through of Majordomo, from the showcase's own repository, which checks
+    it). Here: only that it is in place, where the home page says it is."""
+
+    def test_the_walkthrough_is_in_its_folder(self):
+        for name in ("index.html", "student/index.html", "dashboard/index.html", "about/index.html",
+                     "replay/replay.js", "replay/data/samples.json"):
+            self.assertTrue((ROOT / "shodomo" / name).is_file(), name)
+
+    def test_it_is_generated_for_this_folder(self):
+        landing = (ROOT / "shodomo" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<script src="/shodomo/replay/replay.js"></script>', landing)
+        self.assertIn('href="/shodomo/student"', landing)
+        self.assertIn("A recorded walk-through", landing)
+
+    def test_its_about_page_links_home(self):
+        self.assertIn('<a href="/">MQ EdTech</a>', (ROOT / "shodomo/about/index.html").read_text(encoding="utf-8"))
+
+
+class Release(unittest.TestCase):
+    def test_no_owner_gaps(self):
+        """A fact the owner has not supplied is marked in the page; the site does not go live with one left."""
+        for path in SITE_FILES:
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("[OWNER", text, path)
+            self.assertNotIn("owner-gap", text.replace(".owner-gap", ""), path)
+
+
+if __name__ == "__main__":
+    unittest.main()

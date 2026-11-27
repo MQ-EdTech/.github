@@ -1,0 +1,49 @@
+/* The home page and the "not found" page: plain and quiet, so the project pages carry the character. */
+
+:root {
+  --bg: #ffffff;
+  --text: #1f2937;
+  --muted: #4b5563;
+  --line: #e5e7eb;
+  --accent: #4f46e5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #181825;
+    --text: #cdd6f4;
+    --muted: #a6adc8;
+    --line: #313244;
+    --accent: #a5b4fc;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 3rem 1.25rem 2rem;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 1.0625rem/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+main, footer { max-width: 40rem; margin: 0 auto; }
+
+/* The logo's lettering is near-black on a clear background: it sits on a white panel, so it reads in dark too. */
+#logo { margin: 0 0 1.5rem; }
+#logo img { display: block; width: 11rem; height: auto; padding: .75rem; background: #fff; border-radius: 12px; }
+@media (prefers-color-scheme: light) { #logo img { padding: 0; } }
+
+h1 { margin: 0 0 1rem; font-size: 2rem; line-height: 1.2; letter-spacing: -.01em; }
+h2 { margin: 2.5rem 0 .75rem; font-size: .875rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+p { margin: 0 0 1rem; }
+
+a { color: var(--accent); text-underline-offset: .15em; }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+
+#projects { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+#projects li { padding: 1rem 0; border-bottom: 1px solid var(--line); }
+#projects a { display: block; font-size: 1.25rem; font-weight: 600; }
+#projects span { display: block; color: var(--muted); }
+
+footer { margin-top: 3rem; color: var(--muted); font-size: .875rem; }

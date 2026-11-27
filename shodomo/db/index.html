@@ -1,0 +1,3014 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self' data: 'unsafe-inline'; form-action 'none'; base-uri 'self'"><script src="/shodomo/replay/replay.js"></script>
+  <script>
+    // Apply saved theme before render to prevent flash
+    (function() {
+      var t = localStorage.getItem('mj-theme');
+      if (t === 'dark') document.documentElement.setAttribute('data-bs-theme', 'dark');
+    })();
+  </script>
+  <script>
+    // Base path (empty at root; "/majordomo" behind the proxy) + CSRF on writes.
+    // Installed here in <head> — before any body script — so window.fetch is
+    // already wrapped for the very first fetch() call the page makes.
+    (function() {
+      // Assumes the proxy sends X-Forwarded-Prefix without a trailing slash,
+      // so straight concatenation (MJ_BASE + url) never yields "//".
+      // window.MJ_BASE is the one place the base path is exposed to page JS:
+      // fetch('/x') is prefixed by the wrapper below, but any other URL a
+      // script builds (a link's href, a location) must be MJ_BASE + '/x'.
+      // Guarded by tests/unit/test_js_urls_prefix.py.
+      window.MJ_BASE = "/shodomo";
+      var MJ_BASE = window.MJ_BASE;
+      var _origFetch = window.fetch;
+      window.fetch = function(url, opts) {
+        opts = opts || {};
+        // Prefix root-absolute URLs so they resolve under the deployment path.
+        // Leave absolute (http/https/protocol-relative) and already-prefixed URLs alone.
+        if (typeof url === 'string' && url.charAt(0) === '/' && url.charAt(1) !== '/'
+            && MJ_BASE && url.indexOf(MJ_BASE + '/') !== 0) {
+          url = MJ_BASE + url;
+        }
+        var method = (opts.method || 'GET').toUpperCase();
+        if (method !== 'GET' && method !== 'HEAD') {
+          // Read the CSRF meta tag at call-time; it's declared later in
+          // <head>, but by the time any fetch() actually fires the full
+          // document (including this meta tag) has already parsed.
+          var token = document.querySelector('meta[name="csrf-token"]');
+          if (token) {
+            opts.headers = opts.headers || {};
+            if (opts.headers instanceof Headers) {
+              opts.headers.set('X-CSRFToken', token.content);
+            } else {
+              opts.headers['X-CSRFToken'] = token.content;
+            }
+          }
+        }
+        // Mark AJAX so the server returns JSON errors (see web/__init__.py handlers).
+        if (opts.headers instanceof Headers) {
+          if (!opts.headers.has('Accept')) opts.headers.set('Accept', 'application/json');
+        } else {
+          opts.headers = opts.headers || {};
+          if (!('Accept' in opts.headers)) opts.headers['Accept'] = 'application/json';
+        }
+        return _origFetch.call(this, url, opts).then(function(resp) {
+          var ct = resp.headers.get('content-type') || '';
+          var isJson = ct.indexOf('application/json') !== -1;
+          // Belt-and-suspenders: the server-side after_request hook converts
+          // login/setup redirects to 401 JSON for JSON callers, but if a
+          // redirect ever lands on some other non-JSON page (fetch follows
+          // redirects by default, so resp.ok can be true here), catch it too.
+          if ((!resp.ok || resp.redirected) && !isJson) {
+            throw new Error(method + ' ' + url + ' → ' + resp.status +
+              ': server returned non-JSON (auth/CSRF/proxy?)');
+          }
+          return resp;
+        });
+      };
+    })();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Database Explorer — Majordomo</title>
+  <link rel="stylesheet" href="/shodomo/static/vendor/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/shodomo/static/vendor/css/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/shodomo/static/vendor/css/fonts.css">
+  <link rel="stylesheet" href="/shodomo/static/css/style.css">
+  <meta name="csrf-token" content="">
+  
+<link rel="stylesheet" href="/shodomo/showcase/static/tour.css"><link rel="stylesheet" href="/shodomo/showcase/static/teacher.css"></head>
+<body class=""><div class="showcase-banner" role="note">Recorded walk-through: read-only &middot; <a href="/shodomo/about/">About</a> &middot; <a href="/shodomo/student">Back to the student page</a> &middot; <button type="button" class="showcase-tour-start" id="showcase-tour-start">Show me around</button></div>
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand" style="flex-wrap:wrap; row-gap:0">
+      <i class="bi bi-mortarboard-fill"></i>
+      <span>Majordomo</span>
+      <div style="width:100%; display:flex; align-items:center; gap:8px; padding-left:30px">
+        <span style="font-size:.65rem; font-weight:500; color:var(--text-secondary); letter-spacing:.03em">v4.6.4</span>
+        <a href="/shodomo/health" id="healthDot" title="Loading..."
+           style="width:8px; height:8px; border-radius:50%; background:#6b7280; display:inline-block; text-decoration:none; flex-shrink:0; transition: background .3s"></a>
+        <span class="prod-badge">PROD</span>
+        
+      </div>
+    </div>
+    
+    
+    
+    <nav class="sidebar-nav">
+      
+      
+      <a href="/shodomo/dashboard"
+         class="sidebar-link ">
+        <i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span>
+      </a>
+      
+      
+      <a href="/shodomo/process"
+         class="sidebar-link ">
+        <i class="bi bi-cloud-download-fill"></i><span>iLearn Pipeline</span>
+      </a>
+      
+      
+      <a href="/shodomo/test"
+         class="sidebar-link ">
+        <i class="bi bi-upload"></i><span>Local Pipeline</span>
+      </a>
+      
+      
+      <a href="/shodomo/db"
+         class="sidebar-link active">
+        <i class="bi bi-database-fill"></i><span>Database</span>
+      </a>
+      
+      <a href="/shodomo/export"
+         class="sidebar-link ">
+        <i class="bi bi-file-earmark-spreadsheet"></i><span>Export</span>
+      </a>
+      <a href="/shodomo/rules"
+         class="sidebar-link ">
+        <i class="bi bi-code-slash"></i><span>Rules</span>
+      </a>
+      
+      <a href="/shodomo/health"
+         class="sidebar-link ">
+        <i class="bi bi-heart-pulse-fill"></i><span>Health</span>
+      </a>
+      
+    </nav>
+    <div class="sidebar-footer">
+      
+      <a href="/shodomo/settings"
+         class="sidebar-link ">
+        <i class="bi bi-gear-fill"></i><span>Settings</span>
+      </a>
+      
+      
+      <a href="/shodomo/logout" class="sidebar-link">
+        <i class="bi bi-box-arrow-left"></i><span>Logout</span>
+      </a>
+      
+    </div>
+  </aside>
+
+  <!-- Mobile topbar -->
+  <header class="topbar d-lg-none">
+    <button class="btn btn-link text-white p-0" id="sidebarToggle">
+      <i class="bi bi-list fs-4"></i>
+    </button>
+    <span class="topbar-brand"><i class="bi bi-mortarboard-fill me-2"></i>Majordomo v4.6.4</span>
+  </header>
+
+  <!-- Main content -->
+  <main class="main-content">
+    
+      
+    
+
+    
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+  <div>
+    <h2><i class="bi bi-database-fill me-2" style="color:var(--accent)"></i>Database Explorer</h2>
+    <p>Browse students, submissions, and feedback records</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/shodomo/db/export" class="btn btn-sm btn-outline-primary" download>
+      <i class="bi bi-download me-1"></i>Export
+    </a>
+  </div>
+</div>
+
+
+<!-- Summary stat pills -->
+<div class="d-flex flex-wrap gap-3 mb-4">
+  <div class="d-flex align-items-center gap-2 px-3 py-2 explorer-pill explorer-pill-indigo">
+    <i class="bi bi-people-fill" style="color:var(--accent)"></i>
+    <span style="font-weight:600;font-size:.88rem;">110 students</span>
+  </div>
+  
+  <div class="d-flex align-items-center gap-2 px-3 py-2 explorer-pill explorer-pill-emerald">
+    <i class="bi bi-send-fill" style="color:#10b981"></i>
+    <span style="font-weight:600;font-size:.88rem;">301 submissions</span>
+  </div>
+</div>
+
+
+<!-- Student search -->
+<form method="get" action="/shodomo/db" class="mb-4">
+  <div class="input-group" style="max-width:420px">
+    <input type="text" name="q" class="form-control form-control-sm" placeholder="Search by student number..."
+           value="" autocomplete="off">
+    <button class="btn btn-sm btn-outline-primary" type="submit">
+      <i class="bi bi-search me-1"></i>Search
+    </button>
+  </div>
+  
+</form>
+
+<div class="table-wrapper">
+  <table class="table table-hover mb-0">
+    <thead>
+      <tr>
+        <th style="width:60px;cursor:pointer;user-select:none" data-sort="number" data-col="0">ID <i class="bi bi-chevron-expand" style="font-size:.7rem;opacity:.4"></i></th>
+        <th style="cursor:pointer;user-select:none" data-sort="string" data-col="1">Student Hash <i class="bi bi-chevron-expand" style="font-size:.7rem;opacity:.4"></i></th>
+        <th style="cursor:pointer;user-select:none" data-sort="number" data-col="2">Submissions <i class="bi bi-chevron-expand" style="font-size:.7rem;opacity:.4"></i></th>
+        <th style="cursor:pointer;user-select:none" data-sort="date" data-col="3">Created <i class="bi bi-chevron-expand" style="font-size:.7rem;opacity:.4"></i></th>
+        <th style="cursor:pointer;user-select:none" data-sort="date" data-col="4">Last Submission <i class="bi bi-chevron-down" style="font-size:.7rem;opacity:1"></i></th>
+        <th style="width:100px"></th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      <tr>
+        <td data-sort-value="62"><strong>62</strong></td>
+        <td data-sort-value="79fb97c1eb94a012132b4896a5c1ee05da441c06e1a7cb2479c1aa8fb87b84a8"><code style="font-size:.82rem; color:var(--text-secondary)">79fb97c1eb94...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:23:15.143563" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:23:15.143563">2026-11-21T16:23:15.143563</span>
+        </td>
+        <td data-sort-value="2026-11-25T03:30:20" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-25T03:30:20">2026-11-25T03:30:20</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/62"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="85"><strong>85</strong></td>
+        <td data-sort-value="e13725906ecf84976b25ef97940baa9201ceec3d95ebdb4b7b2bea5478650976"><code style="font-size:.82rem; color:var(--text-secondary)">e13725906ecf...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:30:27.585859" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:30:27.585859">2026-11-21T16:30:27.585859</span>
+        </td>
+        <td data-sort-value="2026-11-25T02:10:11" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-25T02:10:11">2026-11-25T02:10:11</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/85"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="11"><strong>11</strong></td>
+        <td data-sort-value="6819d731cf80a2ce7cd57f644944f8252112213a61f83b9df2f4f9125176d3de"><code style="font-size:.82rem; color:var(--text-secondary)">6819d731cf80...</code></td>
+        <td data-sort-value="5">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>5 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:05:49.155932" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:05:49.155932">2026-11-21T16:05:49.155932</span>
+        </td>
+        <td data-sort-value="2026-11-25T01:16:50" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-25T01:16:50">2026-11-25T01:16:50</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/11"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="76"><strong>76</strong></td>
+        <td data-sort-value="670657d3172ad300bf8e0924441c0d41de174fabaddcd255e806040be2c24d7e"><code style="font-size:.82rem; color:var(--text-secondary)">670657d3172a...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:28:12.792949" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:28:12.792949">2026-11-21T16:28:12.792949</span>
+        </td>
+        <td data-sort-value="2026-11-25T00:44:30" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-25T00:44:30">2026-11-25T00:44:30</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/76"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="105"><strong>105</strong></td>
+        <td data-sort-value="f088e2b3d83759ded98792754424ed07a0615ab03ddfdf7c2c16e77ae9205ae3"><code style="font-size:.82rem; color:var(--text-secondary)">f088e2b3d837...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:34:09.427335" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:34:09.427335">2026-11-21T16:34:09.427335</span>
+        </td>
+        <td data-sort-value="2026-11-24T23:58:11" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T23:58:11">2026-11-24T23:58:11</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/105"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="110"><strong>110</strong></td>
+        <td data-sort-value="5ad50347ef56fd52ca26b0eca47ceee31a675db540cd213b958cc0b47a3bff0a"><code style="font-size:.82rem; color:var(--text-secondary)">5ad50347ef56...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:34:59.346466" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:34:59.346466">2026-11-21T16:34:59.346466</span>
+        </td>
+        <td data-sort-value="2026-11-24T23:19:03" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T23:19:03">2026-11-24T23:19:03</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/110"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="107"><strong>107</strong></td>
+        <td data-sort-value="aca95543e1a3ac99589149926d26fe9969f7a1ce65443980911aebfc317dc34b"><code style="font-size:.82rem; color:var(--text-secondary)">aca95543e1a3...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:34:34.597423" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:34:34.597423">2026-11-21T16:34:34.597423</span>
+        </td>
+        <td data-sort-value="2026-11-24T23:13:04" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T23:13:04">2026-11-24T23:13:04</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/107"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="68"><strong>68</strong></td>
+        <td data-sort-value="67b974feae65efa7073006197f5fb6b3e9588b5d2bf7ace8ea6d04145302cdc4"><code style="font-size:.82rem; color:var(--text-secondary)">67b974feae65...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:25:38.194552" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:25:38.194552">2026-11-21T16:25:38.194552</span>
+        </td>
+        <td data-sort-value="2026-11-24T23:12:33" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T23:12:33">2026-11-24T23:12:33</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/68"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="83"><strong>83</strong></td>
+        <td data-sort-value="dfe6bf8ffd2804e0d89ee894d8169b300bd3bc11df3ac6cddd45222f1baefc54"><code style="font-size:.82rem; color:var(--text-secondary)">dfe6bf8ffd28...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:29:42.399489" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:29:42.399489">2026-11-21T16:29:42.399489</span>
+        </td>
+        <td data-sort-value="2026-11-24T23:00:24" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T23:00:24">2026-11-24T23:00:24</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/83"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="70"><strong>70</strong></td>
+        <td data-sort-value="d9e75b55bd6d81287ed5c7fffea228b0c4c245f5ffeef0fcc1b53fe2023db928"><code style="font-size:.82rem; color:var(--text-secondary)">d9e75b55bd6d...</code></td>
+        <td data-sort-value="5">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>5 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:26:13.406267" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:26:13.406267">2026-11-21T16:26:13.406267</span>
+        </td>
+        <td data-sort-value="2026-11-24T22:58:52" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T22:58:52">2026-11-24T22:58:52</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/70"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="90"><strong>90</strong></td>
+        <td data-sort-value="019eb4829dc76d1dfb07e3594a4a3dd463ad0c6898e0158e568f8ba87c805539"><code style="font-size:.82rem; color:var(--text-secondary)">019eb4829dc7...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:32:18.882169" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:32:18.882169">2026-11-21T16:32:18.882169</span>
+        </td>
+        <td data-sort-value="2026-11-24T22:43:01" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T22:43:01">2026-11-24T22:43:01</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/90"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="109"><strong>109</strong></td>
+        <td data-sort-value="3f969a2c3818507bde7ca7abeba2c6285406c8a3560a61581ce015a8793ac873"><code style="font-size:.82rem; color:var(--text-secondary)">3f969a2c3818...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:34:52.780579" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:34:52.780579">2026-11-21T16:34:52.780579</span>
+        </td>
+        <td data-sort-value="2026-11-24T22:33:51" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T22:33:51">2026-11-24T22:33:51</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/109"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="60"><strong>60</strong></td>
+        <td data-sort-value="e78e73fd727160c315112c07477f3513c5eb9eb4e80e37008d4d212365c0314d"><code style="font-size:.82rem; color:var(--text-secondary)">e78e73fd7271...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:22:34.851164" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:22:34.851164">2026-11-21T16:22:34.851164</span>
+        </td>
+        <td data-sort-value="2026-11-24T22:33:34" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T22:33:34">2026-11-24T22:33:34</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/60"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="23"><strong>23</strong></td>
+        <td data-sort-value="4bfc316264ac1fdfd33de347235e286f396d639b4dd572dfae983defeae660d9"><code style="font-size:.82rem; color:var(--text-secondary)">4bfc316264ac...</code></td>
+        <td data-sort-value="5">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>5 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:09:47.311306" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:09:47.311306">2026-11-21T16:09:47.311306</span>
+        </td>
+        <td data-sort-value="2026-11-24T22:31:41" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T22:31:41">2026-11-24T22:31:41</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/23"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="52"><strong>52</strong></td>
+        <td data-sort-value="35d6ebb2c0c7d962d72c1a50c0ea6501a8b350ad0f1061bb740ce62b569b029d"><code style="font-size:.82rem; color:var(--text-secondary)">35d6ebb2c0c7...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:19:57.625875" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:19:57.625875">2026-11-21T16:19:57.625875</span>
+        </td>
+        <td data-sort-value="2026-11-24T22:19:35" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T22:19:35">2026-11-24T22:19:35</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/52"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="108"><strong>108</strong></td>
+        <td data-sort-value="82478463be58c77686be0df3031a2eab012d81afea94580d675b2bd2eca7f4ac"><code style="font-size:.82rem; color:var(--text-secondary)">82478463be58...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:34:46.668792" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:34:46.668792">2026-11-21T16:34:46.668792</span>
+        </td>
+        <td data-sort-value="2026-11-24T22:18:46" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T22:18:46">2026-11-24T22:18:46</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/108"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="18"><strong>18</strong></td>
+        <td data-sort-value="ff2a30c7156c838f2a3c3544fc80279354656b821d35291fe9a9f28a09a27ae8"><code style="font-size:.82rem; color:var(--text-secondary)">ff2a30c7156c...</code></td>
+        <td data-sort-value="5">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>5 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:08:24.674016" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:08:24.674016">2026-11-21T16:08:24.674016</span>
+        </td>
+        <td data-sort-value="2026-11-24T21:36:23" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T21:36:23">2026-11-24T21:36:23</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/18"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="10"><strong>10</strong></td>
+        <td data-sort-value="fbb19038d4b56bb2770ba38476d1808b57a0d8d7d08e04005cf91ecb3e7ddeb3"><code style="font-size:.82rem; color:var(--text-secondary)">fbb19038d4b5...</code></td>
+        <td data-sort-value="5">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>5 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:05:16.143183" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:05:16.143183">2026-11-21T16:05:16.143183</span>
+        </td>
+        <td data-sort-value="2026-11-24T21:08:14" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T21:08:14">2026-11-24T21:08:14</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/10"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="59"><strong>59</strong></td>
+        <td data-sort-value="3775a96621e533c99cddbb77f0d2e5c02c1e1910e79a188d7b02acaa77f129c7"><code style="font-size:.82rem; color:var(--text-secondary)">3775a96621e5...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:22:07.855165" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:22:07.855165">2026-11-21T16:22:07.855165</span>
+        </td>
+        <td data-sort-value="2026-11-24T20:43:22" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T20:43:22">2026-11-24T20:43:22</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/59"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="2"><strong>2</strong></td>
+        <td data-sort-value="9ba5b7a2fab41ddc4322a06626e842f359766dd339a76b8d13f1506c1f7bf575"><code style="font-size:.82rem; color:var(--text-secondary)">9ba5b7a2fab4...</code></td>
+        <td data-sort-value="5">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>5 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:02:12.649337" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:02:12.649337">2026-11-21T16:02:12.649337</span>
+        </td>
+        <td data-sort-value="2026-11-24T20:37:47" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T20:37:47">2026-11-24T20:37:47</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/2"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="73"><strong>73</strong></td>
+        <td data-sort-value="f96666f55922b9401a2a7ad5db9ce21e69cb03e6a25b4089184130f5dd47a3f1"><code style="font-size:.82rem; color:var(--text-secondary)">f96666f55922...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:27:19.248687" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:27:19.248687">2026-11-21T16:27:19.248687</span>
+        </td>
+        <td data-sort-value="2026-11-24T20:11:05" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T20:11:05">2026-11-24T20:11:05</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/73"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="65"><strong>65</strong></td>
+        <td data-sort-value="ad69d42cc14d8ed69f35c022d7415affb253275370876a54fa889759a9c107ba"><code style="font-size:.82rem; color:var(--text-secondary)">ad69d42cc14d...</code></td>
+        <td data-sort-value="5">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>5 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:24:28.535064" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:24:28.535064">2026-11-21T16:24:28.535064</span>
+        </td>
+        <td data-sort-value="2026-11-24T20:04:40" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T20:04:40">2026-11-24T20:04:40</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/65"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="51"><strong>51</strong></td>
+        <td data-sort-value="b94badb1b6a43a46d909662d8eb6951e5496f412ba7ad98371f688cd10c311ca"><code style="font-size:.82rem; color:var(--text-secondary)">b94badb1b6a4...</code></td>
+        <td data-sort-value="5">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>5 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:19:24.497033" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:19:24.497033">2026-11-21T16:19:24.497033</span>
+        </td>
+        <td data-sort-value="2026-11-24T19:56:04" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T19:56:04">2026-11-24T19:56:04</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/51"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="102"><strong>102</strong></td>
+        <td data-sort-value="1955a945335da3acdc9141471e16510182e7a5523f2d3fbf6f821c5737b30ea1"><code style="font-size:.82rem; color:var(--text-secondary)">1955a945335d...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:33:44.260745" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:33:44.260745">2026-11-21T16:33:44.260745</span>
+        </td>
+        <td data-sort-value="2026-11-24T19:50:31" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T19:50:31">2026-11-24T19:50:31</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/102"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="77"><strong>77</strong></td>
+        <td data-sort-value="9b3e91bd4c28dfd4f4b03de7e1f06f658fc83a5028a8076d572140d867568fee"><code style="font-size:.82rem; color:var(--text-secondary)">9b3e91bd4c28...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:28:29.451759" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:28:29.451759">2026-11-21T16:28:29.451759</span>
+        </td>
+        <td data-sort-value="2026-11-24T19:40:01" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T19:40:01">2026-11-24T19:40:01</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/77"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="49"><strong>49</strong></td>
+        <td data-sort-value="dea6dbbcbb339b7800d22c608d8ff7e81e228e46d1b104f05dde0af002f973be"><code style="font-size:.82rem; color:var(--text-secondary)">dea6dbbcbb33...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:18:30.036212" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:18:30.036212">2026-11-21T16:18:30.036212</span>
+        </td>
+        <td data-sort-value="2026-11-24T19:37:09" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T19:37:09">2026-11-24T19:37:09</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/49"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="61"><strong>61</strong></td>
+        <td data-sort-value="714b0f96fdcd1f234fc6f13417467a3c09b9e7422e6d2caaeb20705b47798491"><code style="font-size:.82rem; color:var(--text-secondary)">714b0f96fdcd...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:22:53.932769" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:22:53.932769">2026-11-21T16:22:53.932769</span>
+        </td>
+        <td data-sort-value="2026-11-24T19:35:13" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T19:35:13">2026-11-24T19:35:13</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/61"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="5"><strong>5</strong></td>
+        <td data-sort-value="49b62f798f537042982fd9fde2bb21c98c529d472d937c6ed1a91750fbcae895"><code style="font-size:.82rem; color:var(--text-secondary)">49b62f798f53...</code></td>
+        <td data-sort-value="5">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>5 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:03:31.698602" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:03:31.698602">2026-11-21T16:03:31.698602</span>
+        </td>
+        <td data-sort-value="2026-11-24T19:27:38" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T19:27:38">2026-11-24T19:27:38</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/5"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="6"><strong>6</strong></td>
+        <td data-sort-value="4ebbed6780021aff48d24c84035c1e21ba9ec424ddb94649b72a995b9acb0ee3"><code style="font-size:.82rem; color:var(--text-secondary)">4ebbed678002...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:04:06.126416" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:04:06.126416">2026-11-21T16:04:06.126416</span>
+        </td>
+        <td data-sort-value="2026-11-24T18:52:02" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T18:52:02">2026-11-24T18:52:02</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/6"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="3"><strong>3</strong></td>
+        <td data-sort-value="13d1880349db24e2a24806642bae5e29bd44eaa1abad98a4a142ded43fc80f18"><code style="font-size:.82rem; color:var(--text-secondary)">13d1880349db...</code></td>
+        <td data-sort-value="5">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>5 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:02:45.063961" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:02:45.063961">2026-11-21T16:02:45.063961</span>
+        </td>
+        <td data-sort-value="2026-11-24T18:01:06" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T18:01:06">2026-11-24T18:01:06</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/3"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="106"><strong>106</strong></td>
+        <td data-sort-value="b00ab3d5a2e02db5edea757d765d07bf6916cdf2e7c598c0a0e34215d5b9dabb"><code style="font-size:.82rem; color:var(--text-secondary)">b00ab3d5a2e0...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:34:28.571799" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:34:28.571799">2026-11-21T16:34:28.571799</span>
+        </td>
+        <td data-sort-value="2026-11-24T17:12:08" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T17:12:08">2026-11-24T17:12:08</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/106"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="50"><strong>50</strong></td>
+        <td data-sort-value="4f17afeb8e15ae5208f0b1e823134805416511b034abffb2f30f817a86c2abac"><code style="font-size:.82rem; color:var(--text-secondary)">4f17afeb8e15...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:18:58.112357" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:18:58.112357">2026-11-21T16:18:58.112357</span>
+        </td>
+        <td data-sort-value="2026-11-24T14:46:18" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T14:46:18">2026-11-24T14:46:18</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/50"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="31"><strong>31</strong></td>
+        <td data-sort-value="afb20c46873341b12e8229a3e002b25dabde09598ede18ff85572a87dd1ff982"><code style="font-size:.82rem; color:var(--text-secondary)">afb20c468733...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:12:50.321163" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:12:50.321163">2026-11-21T16:12:50.321163</span>
+        </td>
+        <td data-sort-value="2026-11-24T11:30:47" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T11:30:47">2026-11-24T11:30:47</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/31"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="21"><strong>21</strong></td>
+        <td data-sort-value="90dd9d80988da7ea1807690d2c8b8c13dffb6f3047b7cf37abe9758b924b705b"><code style="font-size:.82rem; color:var(--text-secondary)">90dd9d80988d...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:09:16.076184" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:09:16.076184">2026-11-21T16:09:16.076184</span>
+        </td>
+        <td data-sort-value="2026-11-24T10:26:04" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T10:26:04">2026-11-24T10:26:04</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/21"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="8"><strong>8</strong></td>
+        <td data-sort-value="478c8fd14cad86034252f8b6933dc14344a64faa8b4bfe70df2112acd08ba4a4"><code style="font-size:.82rem; color:var(--text-secondary)">478c8fd14cad...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:04:35.427534" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:04:35.427534">2026-11-21T16:04:35.427534</span>
+        </td>
+        <td data-sort-value="2026-11-24T10:08:16" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T10:08:16">2026-11-24T10:08:16</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/8"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="89"><strong>89</strong></td>
+        <td data-sort-value="a20311388ae9f8d7495a6aff20f86b3512ea548626c3ead1e222d2b3d364623a"><code style="font-size:.82rem; color:var(--text-secondary)">a20311388ae9...</code></td>
+        <td data-sort-value="5">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>5 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:31:45.340979" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:31:45.340979">2026-11-21T16:31:45.340979</span>
+        </td>
+        <td data-sort-value="2026-11-24T09:28:45" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T09:28:45">2026-11-24T09:28:45</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/89"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="47"><strong>47</strong></td>
+        <td data-sort-value="d29b1e92349ab9a0e1ba6708f74f6e98d8eb251b1ef3acb9104a311300816c64"><code style="font-size:.82rem; color:var(--text-secondary)">d29b1e92349a...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:17:56.117466" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:17:56.117466">2026-11-21T16:17:56.117466</span>
+        </td>
+        <td data-sort-value="2026-11-24T09:02:00" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T09:02:00">2026-11-24T09:02:00</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/47"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="80"><strong>80</strong></td>
+        <td data-sort-value="d247bd47855ab5b585c288f84e755b15f797f7793e30c9f5a26a73e7758ad83a"><code style="font-size:.82rem; color:var(--text-secondary)">d247bd47855a...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:29:08.802891" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:29:08.802891">2026-11-21T16:29:08.802891</span>
+        </td>
+        <td data-sort-value="2026-11-24T08:25:57" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T08:25:57">2026-11-24T08:25:57</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/80"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="32"><strong>32</strong></td>
+        <td data-sort-value="9ff3f5c3ab590faae0764cfa19511e2dbe7119a1003624dde18873d800109ab9"><code style="font-size:.82rem; color:var(--text-secondary)">9ff3f5c3ab59...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:13:09.446682" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:13:09.446682">2026-11-21T16:13:09.446682</span>
+        </td>
+        <td data-sort-value="2026-11-24T03:39:09" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T03:39:09">2026-11-24T03:39:09</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/32"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="33"><strong>33</strong></td>
+        <td data-sort-value="f9ff896e76ed6659cc4ce8171c52b63b11a0fd291d7ab2f97ee8dae2327c8f30"><code style="font-size:.82rem; color:var(--text-secondary)">f9ff896e76ed...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:13:21.801140" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:13:21.801140">2026-11-21T16:13:21.801140</span>
+        </td>
+        <td data-sort-value="2026-11-24T02:47:47" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T02:47:47">2026-11-24T02:47:47</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/33"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="66"><strong>66</strong></td>
+        <td data-sort-value="79c4897762da185c7d9707a3eaca7fd9dbe26727e57658ffa5bad918c0c1b570"><code style="font-size:.82rem; color:var(--text-secondary)">79c4897762da...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:25:02.091237" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:25:02.091237">2026-11-21T16:25:02.091237</span>
+        </td>
+        <td data-sort-value="2026-11-24T01:26:16" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T01:26:16">2026-11-24T01:26:16</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/66"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="104"><strong>104</strong></td>
+        <td data-sort-value="28affc3cb7c6a946e1feb66d9f6568b06aed642cb4aa1b0faa6e5d5165a3af4b"><code style="font-size:.82rem; color:var(--text-secondary)">28affc3cb7c6...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:34:02.493678" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:34:02.493678">2026-11-21T16:34:02.493678</span>
+        </td>
+        <td data-sort-value="2026-11-24T01:26:12" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T01:26:12">2026-11-24T01:26:12</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/104"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="103"><strong>103</strong></td>
+        <td data-sort-value="5ea13f2f3e5448944c11dbcfcb9107f030e912735a73d387f23f9771e33634ee"><code style="font-size:.82rem; color:var(--text-secondary)">5ea13f2f3e54...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:33:55.869843" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:33:55.869843">2026-11-21T16:33:55.869843</span>
+        </td>
+        <td data-sort-value="2026-11-24T00:08:19" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-24T00:08:19">2026-11-24T00:08:19</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/103"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="39"><strong>39</strong></td>
+        <td data-sort-value="b8f7c7edb8aee4759c7e05cd43214791c7a2c59065d5323410093197cb15c2d2"><code style="font-size:.82rem; color:var(--text-secondary)">b8f7c7edb8ae...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:15:25.447644" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:15:25.447644">2026-11-21T16:15:25.447644</span>
+        </td>
+        <td data-sort-value="2026-11-23T23:48:19" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T23:48:19">2026-11-23T23:48:19</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/39"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="88"><strong>88</strong></td>
+        <td data-sort-value="37b817d5ae4ba39729de27a3e65922035b736dcebe14f168d21d5553d0c8fda4"><code style="font-size:.82rem; color:var(--text-secondary)">37b817d5ae4b...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:31:18.964674" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:31:18.964674">2026-11-21T16:31:18.964674</span>
+        </td>
+        <td data-sort-value="2026-11-23T22:22:48" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T22:22:48">2026-11-23T22:22:48</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/88"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="87"><strong>87</strong></td>
+        <td data-sort-value="f24a3fe2d6ad507d92ecb9e110c71b7de003abab8ca9b6a1b953d4608d8c7672"><code style="font-size:.82rem; color:var(--text-secondary)">f24a3fe2d6ad...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:30:52.934745" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:30:52.934745">2026-11-21T16:30:52.934745</span>
+        </td>
+        <td data-sort-value="2026-11-23T21:08:21" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T21:08:21">2026-11-23T21:08:21</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/87"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="17"><strong>17</strong></td>
+        <td data-sort-value="f2c35fe79e60c1b29e93297dea241df45d6d52f27b94d2c7d1e0da6caff788e5"><code style="font-size:.82rem; color:var(--text-secondary)">f2c35fe79e60...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:08:05.641003" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:08:05.641003">2026-11-21T16:08:05.641003</span>
+        </td>
+        <td data-sort-value="2026-11-23T20:29:58" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T20:29:58">2026-11-23T20:29:58</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/17"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="53"><strong>53</strong></td>
+        <td data-sort-value="68f4bc4be2625ec781a0151c93e70958835cf0af0e60e1d38f5160af529613d9"><code style="font-size:.82rem; color:var(--text-secondary)">68f4bc4be262...</code></td>
+        <td data-sort-value="5">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>5 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:20:17.116278" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:20:17.116278">2026-11-21T16:20:17.116278</span>
+        </td>
+        <td data-sort-value="2026-11-23T20:17:22" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T20:17:22">2026-11-23T20:17:22</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/53"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="72"><strong>72</strong></td>
+        <td data-sort-value="a53795eb9a4217c7171f859bf356e0e03900d7aa9ac1d48a803023790de538ca"><code style="font-size:.82rem; color:var(--text-secondary)">a53795eb9a42...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:26:58.024089" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:26:58.024089">2026-11-21T16:26:58.024089</span>
+        </td>
+        <td data-sort-value="2026-11-23T19:45:40" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T19:45:40">2026-11-23T19:45:40</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/72"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="71"><strong>71</strong></td>
+        <td data-sort-value="646f1f2462574a517d86642041e9e1e84609c44ac0ab42e7f71792cceef7e6fc"><code style="font-size:.82rem; color:var(--text-secondary)">646f1f246257...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:26:43.561105" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:26:43.561105">2026-11-21T16:26:43.561105</span>
+        </td>
+        <td data-sort-value="2026-11-23T18:54:51" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T18:54:51">2026-11-23T18:54:51</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/71"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="101"><strong>101</strong></td>
+        <td data-sort-value="9e9cb56e9bd842216b40b4ef424a2b40156f544b4cf81c5a034e29c5644f1cd5"><code style="font-size:.82rem; color:var(--text-secondary)">9e9cb56e9bd8...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:33:37.165449" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:33:37.165449">2026-11-21T16:33:37.165449</span>
+        </td>
+        <td data-sort-value="2026-11-23T18:49:11" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T18:49:11">2026-11-23T18:49:11</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/101"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="100"><strong>100</strong></td>
+        <td data-sort-value="c2c6535a3cc7fd3aadbefdcfdd2efaced00c43a710162b14df1993c4cfa88fa4"><code style="font-size:.82rem; color:var(--text-secondary)">c2c6535a3cc7...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:33:30.867105" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:33:30.867105">2026-11-21T16:33:30.867105</span>
+        </td>
+        <td data-sort-value="2026-11-23T18:36:14" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T18:36:14">2026-11-23T18:36:14</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/100"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="64"><strong>64</strong></td>
+        <td data-sort-value="4837730be1a8e3b1909ff1741a3955faad8032a97bd99ab9a79c3e43ba96b576"><code style="font-size:.82rem; color:var(--text-secondary)">4837730be1a8...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:23:59.911437" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:23:59.911437">2026-11-21T16:23:59.911437</span>
+        </td>
+        <td data-sort-value="2026-11-23T18:33:39" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T18:33:39">2026-11-23T18:33:39</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/64"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="99"><strong>99</strong></td>
+        <td data-sort-value="e172a396ae65e86ab3517761a08c784be686b395e4588fd0d862b550837c4cae"><code style="font-size:.82rem; color:var(--text-secondary)">e172a396ae65...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:33:24.479189" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:33:24.479189">2026-11-21T16:33:24.479189</span>
+        </td>
+        <td data-sort-value="2026-11-23T18:10:17" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T18:10:17">2026-11-23T18:10:17</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/99"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="55"><strong>55</strong></td>
+        <td data-sort-value="c2b9eea8725ab873baf8fcf83d248fd5185689758ba926130a36d4e299ef4e63"><code style="font-size:.82rem; color:var(--text-secondary)">c2b9eea8725a...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:21:08.336694" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:21:08.336694">2026-11-21T16:21:08.336694</span>
+        </td>
+        <td data-sort-value="2026-11-23T17:07:16" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T17:07:16">2026-11-23T17:07:16</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/55"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="13"><strong>13</strong></td>
+        <td data-sort-value="5e3679b92fc1ce3907d236c6f80c3bc46c7087cd59f895d8254230f5d319603d"><code style="font-size:.82rem; color:var(--text-secondary)">5e3679b92fc1...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:06:51.303428" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:06:51.303428">2026-11-21T16:06:51.303428</span>
+        </td>
+        <td data-sort-value="2026-11-23T16:13:43" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T16:13:43">2026-11-23T16:13:43</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/13"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="98"><strong>98</strong></td>
+        <td data-sort-value="0b2792a25a6d9d192f98899499ed6167f8cb86ad9bda6dd3272f28fa94625290"><code style="font-size:.82rem; color:var(--text-secondary)">0b2792a25a6d...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:33:17.923114" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:33:17.923114">2026-11-21T16:33:17.923114</span>
+        </td>
+        <td data-sort-value="2026-11-23T16:07:52" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T16:07:52">2026-11-23T16:07:52</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/98"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="40"><strong>40</strong></td>
+        <td data-sort-value="a9876dae661566798cb23c39e81135c969f097cfec5426708ac1a53aad1dbf42"><code style="font-size:.82rem; color:var(--text-secondary)">a9876dae6615...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:15:50.349078" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:15:50.349078">2026-11-21T16:15:50.349078</span>
+        </td>
+        <td data-sort-value="2026-11-23T15:08:27" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T15:08:27">2026-11-23T15:08:27</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/40"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="24"><strong>24</strong></td>
+        <td data-sort-value="c9d832f49c09ff0e9a46c3339703b5d80c35313cfa46874ba699963df21eca20"><code style="font-size:.82rem; color:var(--text-secondary)">c9d832f49c09...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:10:19.202600" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:10:19.202600">2026-11-21T16:10:19.202600</span>
+        </td>
+        <td data-sort-value="2026-11-23T14:19:23" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T14:19:23">2026-11-23T14:19:23</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/24"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="38"><strong>38</strong></td>
+        <td data-sort-value="4682dc7d279ff3355a7403e8d2a933b4a428d116ffa80fe271abd33035ed6189"><code style="font-size:.82rem; color:var(--text-secondary)">4682dc7d279f...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:15:13.000414" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:15:13.000414">2026-11-21T16:15:13.000414</span>
+        </td>
+        <td data-sort-value="2026-11-23T13:59:05" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T13:59:05">2026-11-23T13:59:05</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/38"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="30"><strong>30</strong></td>
+        <td data-sort-value="af084f7abdfe2cd0f247be6d992a6ec0f962ccba66a3fd7ff6e6a370f59afe89"><code style="font-size:.82rem; color:var(--text-secondary)">af084f7abdfe...</code></td>
+        <td data-sort-value="5">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>5 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:12:20.182770" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:12:20.182770">2026-11-21T16:12:20.182770</span>
+        </td>
+        <td data-sort-value="2026-11-23T13:47:11" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T13:47:11">2026-11-23T13:47:11</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/30"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="63"><strong>63</strong></td>
+        <td data-sort-value="95ae08db928e3d60c81733fe6b93c815074063f60014288af0ab5d10f5928e96"><code style="font-size:.82rem; color:var(--text-secondary)">95ae08db928e...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:23:34.271270" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:23:34.271270">2026-11-21T16:23:34.271270</span>
+        </td>
+        <td data-sort-value="2026-11-23T13:45:30" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T13:45:30">2026-11-23T13:45:30</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/63"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="58"><strong>58</strong></td>
+        <td data-sort-value="ee96632632af5fa293a57e87950c8630537d923eae8277f38c770970ba0f7a48"><code style="font-size:.82rem; color:var(--text-secondary)">ee96632632af...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:21:41.758695" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:21:41.758695">2026-11-21T16:21:41.758695</span>
+        </td>
+        <td data-sort-value="2026-11-23T12:57:17" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T12:57:17">2026-11-23T12:57:17</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/58"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="97"><strong>97</strong></td>
+        <td data-sort-value="cc016abf5a4465ad5e778092156c851eb05903275ba14926275dffc28d0ca81c"><code style="font-size:.82rem; color:var(--text-secondary)">cc016abf5a44...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:33:11.645701" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:33:11.645701">2026-11-21T16:33:11.645701</span>
+        </td>
+        <td data-sort-value="2026-11-23T10:49:22" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T10:49:22">2026-11-23T10:49:22</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/97"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="9"><strong>9</strong></td>
+        <td data-sort-value="c9d9f3dd639f5c4c14e477c4f1779cbb2bfd5f4041b471cdd6c42f0b22d30702"><code style="font-size:.82rem; color:var(--text-secondary)">c9d9f3dd639f...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:05:01.452782" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:05:01.452782">2026-11-21T16:05:01.452782</span>
+        </td>
+        <td data-sort-value="2026-11-23T02:41:31" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T02:41:31">2026-11-23T02:41:31</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/9"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="15"><strong>15</strong></td>
+        <td data-sort-value="8a2ca18f0a357d62a60f32a1766005dc3e1323711eb048c70077cb6af792e454"><code style="font-size:.82rem; color:var(--text-secondary)">8a2ca18f0a35...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:07:37.790663" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:07:37.790663">2026-11-21T16:07:37.790663</span>
+        </td>
+        <td data-sort-value="2026-11-23T02:03:29" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T02:03:29">2026-11-23T02:03:29</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/15"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="37"><strong>37</strong></td>
+        <td data-sort-value="a3823317ced93b7a2b211f4857d1bc4bcd2fc0b2c59d6f45af9b75b9446d7af3"><code style="font-size:.82rem; color:var(--text-secondary)">a3823317ced9...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:14:51.165543" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:14:51.165543">2026-11-21T16:14:51.165543</span>
+        </td>
+        <td data-sort-value="2026-11-23T00:42:23" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-23T00:42:23">2026-11-23T00:42:23</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/37"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="96"><strong>96</strong></td>
+        <td data-sort-value="7f5a1a31d447b8c99b2ae5f2c396872b94694ac7ae746a210042edc12fccde3b"><code style="font-size:.82rem; color:var(--text-secondary)">7f5a1a31d447...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:33:04.771039" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:33:04.771039">2026-11-21T16:33:04.771039</span>
+        </td>
+        <td data-sort-value="2026-11-22T23:54:57" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-22T23:54:57">2026-11-22T23:54:57</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/96"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="82"><strong>82</strong></td>
+        <td data-sort-value="27d2044ecbd5ef3f41886fdbc5aa0b5f1da2dcfaab02fb716fb145a2a8a3f5d2"><code style="font-size:.82rem; color:var(--text-secondary)">27d2044ecbd5...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:29:28.881832" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:29:28.881832">2026-11-21T16:29:28.881832</span>
+        </td>
+        <td data-sort-value="2026-11-22T23:40:35" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-22T23:40:35">2026-11-22T23:40:35</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/82"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="12"><strong>12</strong></td>
+        <td data-sort-value="7ae0061149947f5d6e969872f0522f31244ca0889044d8566009bfaae745d7bb"><code style="font-size:.82rem; color:var(--text-secondary)">7ae006114994...</code></td>
+        <td data-sort-value="4">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>4 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:06:23.311902" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:06:23.311902">2026-11-21T16:06:23.311902</span>
+        </td>
+        <td data-sort-value="2026-11-22T23:13:00" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-22T23:13:00">2026-11-22T23:13:00</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/12"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="27"><strong>27</strong></td>
+        <td data-sort-value="857bf3e1e436fc8b586275da1fca7ea6894cac401b4bec3ca3b91cb48a308035"><code style="font-size:.82rem; color:var(--text-secondary)">857bf3e1e436...</code></td>
+        <td data-sort-value="5">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>5 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:10:58.288517" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:10:58.288517">2026-11-21T16:10:58.288517</span>
+        </td>
+        <td data-sort-value="2026-11-22T22:11:26" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-22T22:11:26">2026-11-22T22:11:26</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/27"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="78"><strong>78</strong></td>
+        <td data-sort-value="b4f0e290158cb87498d5dda34fd29c70610eac63d2594225848260a9497465b1"><code style="font-size:.82rem; color:var(--text-secondary)">b4f0e290158c...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:28:49.374233" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:28:49.374233">2026-11-21T16:28:49.374233</span>
+        </td>
+        <td data-sort-value="2026-11-22T21:14:24" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-22T21:14:24">2026-11-22T21:14:24</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/78"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="95"><strong>95</strong></td>
+        <td data-sort-value="90583624b857fa54c990e580c8090211462e5b4de63dfc241b0a8db97dbbfa15"><code style="font-size:.82rem; color:var(--text-secondary)">90583624b857...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:32:57.599147" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:32:57.599147">2026-11-21T16:32:57.599147</span>
+        </td>
+        <td data-sort-value="2026-11-22T19:46:38" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-22T19:46:38">2026-11-22T19:46:38</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/95"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="75"><strong>75</strong></td>
+        <td data-sort-value="60eacba30c854e22f72105030c9edbbc8dfa723bf3b4aa3137502c1b5a9edfdf"><code style="font-size:.82rem; color:var(--text-secondary)">60eacba30c85...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:27:59.202786" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:27:59.202786">2026-11-21T16:27:59.202786</span>
+        </td>
+        <td data-sort-value="2026-11-22T13:47:52" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-22T13:47:52">2026-11-22T13:47:52</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/75"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="4"><strong>4</strong></td>
+        <td data-sort-value="48b9f1921ea6fe438c821b6922e00ce7ff687047ed03ac3930a5878864b0760e"><code style="font-size:.82rem; color:var(--text-secondary)">48b9f1921ea6...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:03:18.658115" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:03:18.658115">2026-11-21T16:03:18.658115</span>
+        </td>
+        <td data-sort-value="2026-11-22T12:18:52" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-22T12:18:52">2026-11-22T12:18:52</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/4"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="94"><strong>94</strong></td>
+        <td data-sort-value="329ece8bccc487920cd36db7afa965f401f68f1217d75191f3434b7e5ce7f315"><code style="font-size:.82rem; color:var(--text-secondary)">329ece8bccc4...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:32:51.318595" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:32:51.318595">2026-11-21T16:32:51.318595</span>
+        </td>
+        <td data-sort-value="2026-11-22T10:11:03" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-22T10:11:03">2026-11-22T10:11:03</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/94"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="86"><strong>86</strong></td>
+        <td data-sort-value="6d250443bf05b7469f56a8cb541cfe20a32375da012cbdc5e10a69e4755b2134"><code style="font-size:.82rem; color:var(--text-secondary)">6d250443bf05...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:30:40.262228" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:30:40.262228">2026-11-21T16:30:40.262228</span>
+        </td>
+        <td data-sort-value="2026-11-22T02:10:51" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-22T02:10:51">2026-11-22T02:10:51</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/86"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="28"><strong>28</strong></td>
+        <td data-sort-value="d22f010fb3565a12da9680d5f73dd58f543a3efe6d8ca07370d9171752217d53"><code style="font-size:.82rem; color:var(--text-secondary)">d22f010fb356...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:11:30.532821" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:11:30.532821">2026-11-21T16:11:30.532821</span>
+        </td>
+        <td data-sort-value="2026-11-22T00:54:07" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-22T00:54:07">2026-11-22T00:54:07</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/28"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="29"><strong>29</strong></td>
+        <td data-sort-value="b0a5f6250d397a5af23b6639c197a9908844af932fc1616f45276467ac7c449a"><code style="font-size:.82rem; color:var(--text-secondary)">b0a5f6250d39...</code></td>
+        <td data-sort-value="5">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>5 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:11:44.690908" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:11:44.690908">2026-11-21T16:11:44.690908</span>
+        </td>
+        <td data-sort-value="2026-11-21T13:50:41" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T13:50:41">2026-11-21T13:50:41</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/29"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="93"><strong>93</strong></td>
+        <td data-sort-value="215c98d12a9059a970cb5bb39542682710c4f7a9c58d7138fef4c6a0e45e14f4"><code style="font-size:.82rem; color:var(--text-secondary)">215c98d12a90...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:32:45.243343" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:32:45.243343">2026-11-21T16:32:45.243343</span>
+        </td>
+        <td data-sort-value="2026-11-20T22:29:55" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-20T22:29:55">2026-11-20T22:29:55</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/93"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="74"><strong>74</strong></td>
+        <td data-sort-value="62d4b2300f626e5f4f1970295227bccc1dfe491f283c805eea52afef6ff9a880"><code style="font-size:.82rem; color:var(--text-secondary)">62d4b2300f62...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:27:45.722873" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:27:45.722873">2026-11-21T16:27:45.722873</span>
+        </td>
+        <td data-sort-value="2026-11-20T22:17:23" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-20T22:17:23">2026-11-20T22:17:23</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/74"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="20"><strong>20</strong></td>
+        <td data-sort-value="9fd388f096a9c92091cfeeedf44e12d8781632ce8c464a25a36ee88afd365e46"><code style="font-size:.82rem; color:var(--text-secondary)">9fd388f096a9...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:09:03.311252" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:09:03.311252">2026-11-21T16:09:03.311252</span>
+        </td>
+        <td data-sort-value="2026-11-20T21:25:49" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-20T21:25:49">2026-11-20T21:25:49</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/20"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="36"><strong>36</strong></td>
+        <td data-sort-value="b1a798ca4a317d3da8f754e61dfc7a048a7712a9a051cec17bfde251cdeb105d"><code style="font-size:.82rem; color:var(--text-secondary)">b1a798ca4a31...</code></td>
+        <td data-sort-value="5">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>5 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:14:15.827738" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:14:15.827738">2026-11-21T16:14:15.827738</span>
+        </td>
+        <td data-sort-value="2026-11-20T09:24:09" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-20T09:24:09">2026-11-20T09:24:09</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/36"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="92"><strong>92</strong></td>
+        <td data-sort-value="5422150105c17d26aff29d2b871365b80f303889fc1264136acade94230544d3"><code style="font-size:.82rem; color:var(--text-secondary)">5422150105c1...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:32:38.679569" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:32:38.679569">2026-11-21T16:32:38.679569</span>
+        </td>
+        <td data-sort-value="2026-11-19T22:27:59" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-19T22:27:59">2026-11-19T22:27:59</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/92"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="91"><strong>91</strong></td>
+        <td data-sort-value="4ed15088b06aa3699354f44120504f732ea17acb9ec772767d564c5d990c38ec"><code style="font-size:.82rem; color:var(--text-secondary)">4ed15088b06a...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:32:31.875644" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:32:31.875644">2026-11-21T16:32:31.875644</span>
+        </td>
+        <td data-sort-value="2026-11-19T20:58:57" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-19T20:58:57">2026-11-19T20:58:57</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/91"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="45"><strong>45</strong></td>
+        <td data-sort-value="d931727e6db3d4a123b277f5dde53efabd332b038492a7635f2702d8e7c5dc9c"><code style="font-size:.82rem; color:var(--text-secondary)">d931727e6db3...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:17:15.989706" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:17:15.989706">2026-11-21T16:17:15.989706</span>
+        </td>
+        <td data-sort-value="2026-11-19T19:34:51" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-19T19:34:51">2026-11-19T19:34:51</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/45"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="69"><strong>69</strong></td>
+        <td data-sort-value="6a03551f28b0d29e5ff2ea2e9385a3b0d13ef9744cac52d8856c97920ab87602"><code style="font-size:.82rem; color:var(--text-secondary)">6a03551f28b0...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:25:59.625361" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:25:59.625361">2026-11-21T16:25:59.625361</span>
+        </td>
+        <td data-sort-value="2026-11-19T16:19:48" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-19T16:19:48">2026-11-19T16:19:48</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/69"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="84"><strong>84</strong></td>
+        <td data-sort-value="c334889b172d3ce4ca6723bccf846d8456c985000ff7dcf25c599decb88288fe"><code style="font-size:.82rem; color:var(--text-secondary)">c334889b172d...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:30:11.456881" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:30:11.456881">2026-11-21T16:30:11.456881</span>
+        </td>
+        <td data-sort-value="2026-11-19T12:15:41" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-19T12:15:41">2026-11-19T12:15:41</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/84"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="67"><strong>67</strong></td>
+        <td data-sort-value="400b06eda49d49314345a58ebb5705bc94df0a77ddde6b453efd97ad3aac6147"><code style="font-size:.82rem; color:var(--text-secondary)">400b06eda49d...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:25:24.952254" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:25:24.952254">2026-11-21T16:25:24.952254</span>
+        </td>
+        <td data-sort-value="2026-11-19T08:27:13" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-19T08:27:13">2026-11-19T08:27:13</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/67"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="34"><strong>34</strong></td>
+        <td data-sort-value="1d8934369a785ef47833078d6e0b9e519c2e3c9572927e3643040402558deb0a"><code style="font-size:.82rem; color:var(--text-secondary)">1d8934369a78...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:13:48.254047" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:13:48.254047">2026-11-21T16:13:48.254047</span>
+        </td>
+        <td data-sort-value="2026-11-19T01:33:23" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-19T01:33:23">2026-11-19T01:33:23</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/34"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="56"><strong>56</strong></td>
+        <td data-sort-value="c9c51d9c3884fcbca0c849f1a9f1ee7677a8564f4e3a36ff360233b973a52b22"><code style="font-size:.82rem; color:var(--text-secondary)">c9c51d9c3884...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:21:22.103273" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:21:22.103273">2026-11-21T16:21:22.103273</span>
+        </td>
+        <td data-sort-value="2026-11-18T21:43:05" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-18T21:43:05">2026-11-18T21:43:05</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/56"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="14"><strong>14</strong></td>
+        <td data-sort-value="3d112870f1efbe9e55c205360c2eb7223f78b14cac271093b9cd2b9ca0229a61"><code style="font-size:.82rem; color:var(--text-secondary)">3d112870f1ef...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:07:16.216906" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:07:16.216906">2026-11-21T16:07:16.216906</span>
+        </td>
+        <td data-sort-value="2026-11-18T20:32:37" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-18T20:32:37">2026-11-18T20:32:37</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/14"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="54"><strong>54</strong></td>
+        <td data-sort-value="09963d8e57ce6093f3536e57f199c07a461205d0c5bae6e807f98436ef5ff61c"><code style="font-size:.82rem; color:var(--text-secondary)">09963d8e57ce...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:20:49.601095" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:20:49.601095">2026-11-21T16:20:49.601095</span>
+        </td>
+        <td data-sort-value="2026-11-18T18:39:15" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-18T18:39:15">2026-11-18T18:39:15</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/54"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="1"><strong>1</strong></td>
+        <td data-sort-value="aa867e5cd36eeaad047a9d5ca973f995e0c515b517d313178a3b657bd867c190"><code style="font-size:.82rem; color:var(--text-secondary)">aa867e5cd36e...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:01:57.987889" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:01:57.987889">2026-11-21T16:01:57.987889</span>
+        </td>
+        <td data-sort-value="2026-11-18T15:51:49" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-18T15:51:49">2026-11-18T15:51:49</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/1"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="81"><strong>81</strong></td>
+        <td data-sort-value="2f3d16f0f03e67e80f53aae6b932bda578b1d7b84aba27dac9da4120d2b9e5d0"><code style="font-size:.82rem; color:var(--text-secondary)">2f3d16f0f03e...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:29:22.614271" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:29:22.614271">2026-11-21T16:29:22.614271</span>
+        </td>
+        <td data-sort-value="2026-11-18T14:41:36" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-18T14:41:36">2026-11-18T14:41:36</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/81"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="46"><strong>46</strong></td>
+        <td data-sort-value="c0b262a3d229a182a0e05b9e66ede618c5dbeec29165de70c5aecab324b58d67"><code style="font-size:.82rem; color:var(--text-secondary)">c0b262a3d229...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:17:34.875154" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:17:34.875154">2026-11-21T16:17:34.875154</span>
+        </td>
+        <td data-sort-value="2026-11-18T14:15:26" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-18T14:15:26">2026-11-18T14:15:26</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/46"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="79"><strong>79</strong></td>
+        <td data-sort-value="baed8d3b894556e92d22aa91c6b582babb105d13a60ffe1b37973e13a02f59c7"><code style="font-size:.82rem; color:var(--text-secondary)">baed8d3b8945...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:29:01.929781" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:29:01.929781">2026-11-21T16:29:01.929781</span>
+        </td>
+        <td data-sort-value="2026-11-17T21:09:07" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-17T21:09:07">2026-11-17T21:09:07</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/79"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="48"><strong>48</strong></td>
+        <td data-sort-value="c8fc6e3257c0d11d3981a2a8096ad9fe24ce749c3a39c99403acd021400403e9"><code style="font-size:.82rem; color:var(--text-secondary)">c8fc6e3257c0...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:18:16.881530" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:18:16.881530">2026-11-21T16:18:16.881530</span>
+        </td>
+        <td data-sort-value="2026-11-17T18:59:04" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-17T18:59:04">2026-11-17T18:59:04</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/48"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="44"><strong>44</strong></td>
+        <td data-sort-value="fe5d4f962d6b9b1f121b4bf010a91955e46b591cf886fee07beb51e5fdba6c51"><code style="font-size:.82rem; color:var(--text-secondary)">fe5d4f962d6b...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:16:56.270029" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:16:56.270029">2026-11-21T16:16:56.270029</span>
+        </td>
+        <td data-sort-value="2026-11-14T22:25:32" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-14T22:25:32">2026-11-14T22:25:32</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/44"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="42"><strong>42</strong></td>
+        <td data-sort-value="c4581bef49f6fad1809eddb0f36f3e5b3ac1efb2e54aaf0962d9ac834751b514"><code style="font-size:.82rem; color:var(--text-secondary)">c4581bef49f6...</code></td>
+        <td data-sort-value="2">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>2 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:16:22.356216" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:16:22.356216">2026-11-21T16:16:22.356216</span>
+        </td>
+        <td data-sort-value="2026-11-14T18:02:40" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-14T18:02:40">2026-11-14T18:02:40</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/42"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="57"><strong>57</strong></td>
+        <td data-sort-value="61dacfac9caf6b5f915a033d51c091600c74967f159a8c6065d74632a6614cc0"><code style="font-size:.82rem; color:var(--text-secondary)">61dacfac9caf...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:21:35.534780" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:21:35.534780">2026-11-21T16:21:35.534780</span>
+        </td>
+        <td data-sort-value="2026-11-14T02:50:20" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-14T02:50:20">2026-11-14T02:50:20</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/57"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="43"><strong>43</strong></td>
+        <td data-sort-value="5b11785f555f20ed691b7ce7b5df76efe33f401e848764212ba02b71b77774b3"><code style="font-size:.82rem; color:var(--text-secondary)">5b11785f555f...</code></td>
+        <td data-sort-value="3">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>3 submissions
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:16:35.749079" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:16:35.749079">2026-11-21T16:16:35.749079</span>
+        </td>
+        <td data-sort-value="2026-11-14T01:55:39" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-14T01:55:39">2026-11-14T01:55:39</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/43"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="41"><strong>41</strong></td>
+        <td data-sort-value="36ab00256bc5b379bf0fd4c060a11a51b2beb4a497de3a8481cfa7a52a4a76e4"><code style="font-size:.82rem; color:var(--text-secondary)">36ab00256bc5...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:16:15.475833" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:16:15.475833">2026-11-21T16:16:15.475833</span>
+        </td>
+        <td data-sort-value="2026-11-12T17:06:02" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-12T17:06:02">2026-11-12T17:06:02</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/41"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="35"><strong>35</strong></td>
+        <td data-sort-value="7299d29ab8d207273c45e2de0d7e3af28a7b8b7413a827bb47347b902a5c8178"><code style="font-size:.82rem; color:var(--text-secondary)">7299d29ab8d2...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:14:09.716419" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:14:09.716419">2026-11-21T16:14:09.716419</span>
+        </td>
+        <td data-sort-value="2026-11-12T00:07:19" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-12T00:07:19">2026-11-12T00:07:19</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/35"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="26"><strong>26</strong></td>
+        <td data-sort-value="c832ec026c6504f8d83cb1fc53f129ae5df4a93aa4ca350af21492d1bda7a88a"><code style="font-size:.82rem; color:var(--text-secondary)">c832ec026c65...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:10:52.038738" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:10:52.038738">2026-11-21T16:10:52.038738</span>
+        </td>
+        <td data-sort-value="2026-11-11T08:12:38" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-11T08:12:38">2026-11-11T08:12:38</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/26"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="25"><strong>25</strong></td>
+        <td data-sort-value="718da67c352c69cbf2e5acea461cc397bee49bbdc4e4363c6397767c00d7afa6"><code style="font-size:.82rem; color:var(--text-secondary)">718da67c352c...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:10:44.840536" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:10:44.840536">2026-11-21T16:10:44.840536</span>
+        </td>
+        <td data-sort-value="2026-11-11T03:39:46" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-11T03:39:46">2026-11-11T03:39:46</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/25"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="22"><strong>22</strong></td>
+        <td data-sort-value="bce431c6cd2b5ead2f1546f25d256ce7ea64887d0b4a3e44514b2717611b84ec"><code style="font-size:.82rem; color:var(--text-secondary)">bce431c6cd2b...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:09:40.758616" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:09:40.758616">2026-11-21T16:09:40.758616</span>
+        </td>
+        <td data-sort-value="2026-11-10T22:57:04" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-10T22:57:04">2026-11-10T22:57:04</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/22"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="19"><strong>19</strong></td>
+        <td data-sort-value="7f128008bb59562ad2b15c95758825405f1923410c19c587673a27f77075fbdc"><code style="font-size:.82rem; color:var(--text-secondary)">7f128008bb59...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:08:56.512271" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:08:56.512271">2026-11-21T16:08:56.512271</span>
+        </td>
+        <td data-sort-value="2026-11-10T21:52:28" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-10T21:52:28">2026-11-10T21:52:28</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/19"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="16"><strong>16</strong></td>
+        <td data-sort-value="e5a664e6aff48c07b298bdc18d74ac044f0c1f91161cdd7e346dc9cb3332162e"><code style="font-size:.82rem; color:var(--text-secondary)">e5a664e6aff4...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:07:58.236171" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:07:58.236171">2026-11-21T16:07:58.236171</span>
+        </td>
+        <td data-sort-value="2026-11-10T16:03:20" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-10T16:03:20">2026-11-10T16:03:20</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/16"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+      <tr>
+        <td data-sort-value="7"><strong>7</strong></td>
+        <td data-sort-value="d457e48d6570694187ed4c09b79b08cac4d2c3bcf390cc763ef4c0546f7d306c"><code style="font-size:.82rem; color:var(--text-secondary)">d457e48d6570...</code></td>
+        <td data-sort-value="1">
+          
+            <span class="badge" style="background:#dcfce7;color:#166534;font-weight:600;font-size:.75rem;">
+              <i class="bi bi-check-circle-fill me-1"></i>1 submission
+            </span>
+          
+        </td>
+        <td data-sort-value="2026-11-21T16:04:29.090789" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-21T16:04:29.090789">2026-11-21T16:04:29.090789</span>
+        </td>
+        <td data-sort-value="2026-11-09T17:36:30" style="color:var(--text-secondary);font-size:.85rem;">
+          <span class="fmt-time" data-iso="2026-11-09T17:36:30">2026-11-09T17:36:30</span>
+        </td>
+        <td>
+          <a href="/shodomo/db/student/7"
+             class="btn btn-sm btn-outline-primary">
+            View <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </td>
+      </tr>
+      
+    </tbody>
+  </table>
+</div>
+
+  </main>
+
+  <div class="sidebar-backdrop d-lg-none" id="sidebarBackdrop"></div>
+
+  <script src="/shodomo/static/vendor/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Mobile sidebar toggle
+    const toggle = document.getElementById('sidebarToggle');
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (toggle) {
+      toggle.addEventListener('click', () => {
+        sidebar.classList.toggle('open');
+        backdrop.classList.toggle('open');
+      });
+      backdrop.addEventListener('click', () => {
+        sidebar.classList.remove('open');
+        backdrop.classList.remove('open');
+      });
+    }
+
+    // Health status dot
+    (function() {
+      var dot = document.getElementById('healthDot');
+      if (!dot) return;
+      function checkHealth() {
+        fetch('/health/json')
+          .then(function(r) { return r.json(); })
+          .then(function(data) {
+            if (data.status === 'ok') {
+              dot.style.background = '#22c55e';
+              dot.title = 'All systems healthy';
+            } else {
+              dot.style.background = '#ef4444';
+              dot.title = 'System degraded — click for details';
+            }
+          })
+          .catch(function() {
+            dot.style.background = '#ef4444';
+            dot.title = 'Health check failed';
+          });
+      }
+      checkHealth();
+      setInterval(checkHealth, 30000);
+    })();
+
+    // Idle update check — after 5 min of no interaction, check for engine updates
+    (function() {
+      var IDLE_MS = 5 * 60 * 1000;
+      var idleTimer = null;
+      var banner = null;
+
+      function resetIdle() {
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(checkAfterIdle, IDLE_MS);
+      }
+
+      function checkAfterIdle() {
+        fetch('/settings/check-updates')
+          .then(function(r) { return r.json(); })
+          .then(function(data) {
+            if (data.available) showUpdateBanner(data.message);
+          })
+          .catch(function() {});
+      }
+
+      function showUpdateBanner(msg) {
+        if (banner) return;
+        banner = document.createElement('div');
+        banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#f59e0b;color:#451a03;text-align:center;padding:8px 16px;font-size:.85rem;font-weight:600;display:flex;align-items:center;justify-content:center;gap:12px';
+        banner.innerHTML = '<i class="bi bi-arrow-repeat"></i> ' + msg +
+          ' <a href="/shodomo/settings" style="color:#451a03;text-decoration:underline;font-weight:700">Go to Settings</a>' +
+          '<button onclick="this.parentElement.remove()" style="background:none;border:none;color:#451a03;font-size:1.1rem;cursor:pointer;margin-left:8px">&times;</button>';
+        document.body.prepend(banner);
+      }
+
+      ['mousemove','keydown','click','scroll','touchstart'].forEach(function(e) {
+        document.addEventListener(e, resetIdle, {passive: true});
+      });
+      resetIdle();
+    })();
+  </script>
+  
+<script>
+(function() {
+  // Format all timestamps to match cron display style
+  document.querySelectorAll(".fmt-time").forEach(function(el) {
+    var dt = new Date(el.dataset.iso);
+    if (isNaN(dt)) return;
+    el.textContent = dt.toLocaleString("en-AU", {
+      timeZone: "Australia/Sydney",
+      weekday: "short", day: "numeric", month: "short",
+      hour: "numeric", minute: "2-digit", hour12: true
+    }) + " AEST";
+  });
+  // Column sorting
+  var table = document.querySelector(".table-wrapper table");
+  if (table) {
+    var thead = table.querySelector("thead");
+    var tbody = table.querySelector("tbody");
+    var headers = thead.querySelectorAll("th[data-sort]");
+    // The server sends the rows newest submission first (see explorer.index).
+    var currentCol = 4;
+    var ascending = false;
+
+    headers.forEach(function(th) {
+      th.addEventListener("click", function() {
+        var col = parseInt(th.dataset.col);
+        var sortType = th.dataset.sort;
+        if (currentCol === col) { ascending = !ascending; }
+        else { currentCol = col; ascending = true; }
+
+        // Update icons
+        headers.forEach(function(h) {
+          h.querySelector("i").className = "bi bi-chevron-expand";
+          h.querySelector("i").style.opacity = ".4";
+        });
+        var icon = th.querySelector("i");
+        icon.className = ascending ? "bi bi-chevron-up" : "bi bi-chevron-down";
+        icon.style.opacity = "1";
+
+        var rows = Array.from(tbody.querySelectorAll("tr"));
+        rows.sort(function(a, b) {
+          var aCell = a.children[col];
+          var bCell = b.children[col];
+          if (!aCell || !bCell) return 0;
+          var aVal = (aCell.dataset.sortValue || "").trim();
+          var bVal = (bCell.dataset.sortValue || "").trim();
+
+          if (sortType === "number") {
+            return (parseFloat(aVal) || 0) - (parseFloat(bVal) || 0);
+          } else if (sortType === "date") {
+            var aTime = aVal ? new Date(aVal).getTime() : 0;
+            var bTime = bVal ? new Date(bVal).getTime() : 0;
+            return aTime - bTime;
+          }
+          return aVal.localeCompare(bVal);
+        });
+        if (!ascending) rows.reverse();
+        rows.forEach(function(row) { tbody.appendChild(row); });
+      });
+    });
+  }
+
+})();
+</script>
+
+<script type="application/json" id="tour-steps" data-storage-key="shodomo.tour.teacher.database.v1" data-start-button="showcase-tour-start" data-return-focus="main" data-top-clear=".topbar" data-count-before="0" data-count-after="4" data-next-url="/shodomo/db/student/9/?tour=database">[{"target": ".main-content \u003e .table-wrapper", "title": "Layer 1: the class", "body": "Every student who has submitted is here, so nobody's work goes unseen. Choose one to go deeper."}, {"target": ".main-content \u003e .table-wrapper tbody code", "fallback": ".main-content \u003e .table-wrapper", "title": "Private by design", "body": "The loop closes without knowing who anyone is. No names and no student numbers are stored: each student appears only as a one-way hash of their student number."}]</script><script type="application/json" id="tour-steps-walk" data-storage-key="shodomo.tour.teacher.database.v1" data-start-button="showcase-tour-start" data-return-focus="main" data-top-clear=".topbar" data-count-before="0" data-count-after="4" data-next-url="/shodomo/db/student/9/?tour=database" data-walk="tour">[{"target": ".main-content \u003e .table-wrapper", "title": "Layer 1: the class", "body": "Every student who has submitted is here, so nobody's work goes unseen. Choose one to go deeper."}, {"target": ".main-content \u003e .table-wrapper tbody code", "fallback": ".main-content \u003e .table-wrapper", "title": "Private by design", "body": "The loop closes without knowing who anyone is. No names and no student numbers are stored: each student appears only as a one-way hash of their student number."}]</script><script>(function(){if(/(^|[?&])tour=database(&|$)/.test(location.search.slice(1))){var a=document.getElementById('tour-steps'),b=document.getElementById('tour-steps-walk');if(a&&b){a.id='tour-steps-direct';b.id='tour-steps';}}})();</script><script src="/shodomo/showcase/static/tour.js" defer></script></body>
+</html>

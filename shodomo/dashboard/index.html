@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self' data: 'unsafe-inline'; form-action 'none'; base-uri 'self'"><script src="/shodomo/replay/replay.js"></script>
+  <script>
+    // Apply saved theme before render to prevent flash
+    (function() {
+      var t = localStorage.getItem('mj-theme');
+      if (t === 'dark') document.documentElement.setAttribute('data-bs-theme', 'dark');
+    })();
+  </script>
+  <script>
+    // Base path (empty at root; "/majordomo" behind the proxy) + CSRF on writes.
+    // Installed here in <head> — before any body script — so window.fetch is
+    // already wrapped for the very first fetch() call the page makes.
+    (function() {
+      // Assumes the proxy sends X-Forwarded-Prefix without a trailing slash,
+      // so straight concatenation (MJ_BASE + url) never yields "//".
+      // window.MJ_BASE is the one place the base path is exposed to page JS:
+      // fetch('/x') is prefixed by the wrapper below, but any other URL a
+      // script builds (a link's href, a location) must be MJ_BASE + '/x'.
+      // Guarded by tests/unit/test_js_urls_prefix.py.
+      window.MJ_BASE = "/shodomo";
+      var MJ_BASE = window.MJ_BASE;
+      var _origFetch = window.fetch;
+      window.fetch = function(url, opts) {
+        opts = opts || {};
+        // Prefix root-absolute URLs so they resolve under the deployment path.
+        // Leave absolute (http/https/protocol-relative) and already-prefixed URLs alone.
+        if (typeof url === 'string' && url.charAt(0) === '/' && url.charAt(1) !== '/'
+            && MJ_BASE && url.indexOf(MJ_BASE + '/') !== 0) {
+          url = MJ_BASE + url;
+        }
+        var method = (opts.method || 'GET').toUpperCase();
+        if (method !== 'GET' && method !== 'HEAD') {
+          // Read the CSRF meta tag at call-time; it's declared later in
+          // <head>, but by the time any fetch() actually fires the full
+          // document (including this meta tag) has already parsed.
+          var token = document.querySelector('meta[name="csrf-token"]');
+          if (token) {
+            opts.headers = opts.headers || {};
+            if (opts.headers instanceof Headers) {
+              opts.headers.set('X-CSRFToken', token.content);
+            } else {
+              opts.headers['X-CSRFToken'] = token.content;
+            }
+          }
+        }
+        // Mark AJAX so the server returns JSON errors (see web/__init__.py handlers).
+        if (opts.headers instanceof Headers) {
+          if (!opts.headers.has('Accept')) opts.headers.set('Accept', 'application/json');
+        } else {
+          opts.headers = opts.headers || {};
+          if (!('Accept' in opts.headers)) opts.headers['Accept'] = 'application/json';
+        }
+        return _origFetch.call(this, url, opts).then(function(resp) {
+          var ct = resp.headers.get('content-type') || '';
+          var isJson = ct.indexOf('application/json') !== -1;
+          // Belt-and-suspenders: the server-side after_request hook converts
+          // login/setup redirects to 401 JSON for JSON callers, but if a
+          // redirect ever lands on some other non-JSON page (fetch follows
+          // redirects by default, so resp.ok can be true here), catch it too.
+          if ((!resp.ok || resp.redirected) && !isJson) {
+            throw new Error(method + ' ' + url + ' → ' + resp.status +
+              ': server returned non-JSON (auth/CSRF/proxy?)');
+          }
+          return resp;
+        });
+      };
+    })();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard — Majordomo</title>
+  <link rel="stylesheet" href="/shodomo/static/vendor/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/shodomo/static/vendor/css/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/shodomo/static/vendor/css/fonts.css">
+  <link rel="stylesheet" href="/shodomo/static/css/style.css">
+  <meta name="csrf-token" content="">
+  
+<link rel="stylesheet" href="/shodomo/showcase/static/tour.css"><link rel="stylesheet" href="/shodomo/showcase/static/teacher.css"></head>
+<body class=""><div class="showcase-banner" role="note">Recorded walk-through: read-only &middot; <a href="/shodomo/about/">About</a> &middot; <a href="/shodomo/student">Back to the student page</a> &middot; <button type="button" class="showcase-tour-start" id="showcase-tour-start">Show me around</button></div>
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand" style="flex-wrap:wrap; row-gap:0">
+      <i class="bi bi-mortarboard-fill"></i>
+      <span>Majordomo</span>
+      <div style="width:100%; display:flex; align-items:center; gap:8px; padding-left:30px">
+        <span style="font-size:.65rem; font-weight:500; color:var(--text-secondary); letter-spacing:.03em">v4.6.4</span>
+        <a href="/shodomo/health" id="healthDot" title="Loading..."
+           style="width:8px; height:8px; border-radius:50%; background:#6b7280; display:inline-block; text-decoration:none; flex-shrink:0; transition: background .3s"></a>
+        <span class="prod-badge">PROD</span>
+        
+      </div>
+    </div>
+    
+    
+    
+    <nav class="sidebar-nav">
+      
+      
+      <a href="/shodomo/dashboard"
+         class="sidebar-link active">
+        <i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span>
+      </a>
+      
+      
+      <a href="/shodomo/process"
+         class="sidebar-link ">
+        <i class="bi bi-cloud-download-fill"></i><span>iLearn Pipeline</span>
+      </a>
+      
+      
+      <a href="/shodomo/test"
+         class="sidebar-link ">
+        <i class="bi bi-upload"></i><span>Local Pipeline</span>
+      </a>
+      
+      
+      <a href="/shodomo/db"
+         class="sidebar-link ">
+        <i class="bi bi-database-fill"></i><span>Database</span>
+      </a>
+      
+      <a href="/shodomo/export"
+         class="sidebar-link ">
+        <i class="bi bi-file-earmark-spreadsheet"></i><span>Export</span>
+      </a>
+      <a href="/shodomo/rules"
+         class="sidebar-link ">
+        <i class="bi bi-code-slash"></i><span>Rules</span>
+      </a>
+      
+      <a href="/shodomo/health"
+         class="sidebar-link ">
+        <i class="bi bi-heart-pulse-fill"></i><span>Health</span>
+      </a>
+      
+    </nav>
+    <div class="sidebar-footer">
+      
+      <a href="/shodomo/settings"
+         class="sidebar-link ">
+        <i class="bi bi-gear-fill"></i><span>Settings</span>
+      </a>
+      
+      
+      <a href="/shodomo/logout" class="sidebar-link">
+        <i class="bi bi-box-arrow-left"></i><span>Logout</span>
+      </a>
+      
+    </div>
+  </aside>
+
+  <!-- Mobile topbar -->
+  <header class="topbar d-lg-none">
+    <button class="btn btn-link text-white p-0" id="sidebarToggle">
+      <i class="bi bi-list fs-4"></i>
+    </button>
+    <span class="topbar-brand"><i class="bi bi-mortarboard-fill me-2"></i>Majordomo v4.6.4</span>
+  </header>
+
+  <!-- Main content -->
+  <main class="main-content">
+    
+      
+    
+
+    
+<div class="page-header">
+  <h2><i class="bi bi-grid-1x2-fill me-2" style="color:var(--accent)"></i>Dashboard</h2>
+  <p>Pipeline overview and analytics <span id="dashboardClock" class="text-muted" style="font-size:.82rem; margin-left:8px"></span></p>
+</div>
+
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg">
+    <div class="stat-card">
+      <div class="stat-icon indigo"><i class="bi bi-people-fill"></i></div>
+      <div class="stat-value">110</div>
+      <div class="stat-label">Students</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg">
+    <div class="stat-card">
+      <div class="stat-icon emerald"><i class="bi bi-send-fill"></i></div>
+      <div class="stat-value">301</div>
+      <div class="stat-label">Submissions</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg">
+    <div class="stat-card">
+      <div class="stat-icon sky"><i class="bi bi-chat-dots-fill"></i></div>
+      <div class="stat-value">301</div>
+      <div class="stat-label">Feedback Generated</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg">
+    <div class="stat-card">
+      <div class="stat-icon amber"><i class="bi bi-clock-fill"></i></div>
+      <div class="stat-value">54</div>
+      <div class="stat-label">Last 24h</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg">
+    <div class="stat-card">
+      <div class="stat-icon violet"><i class="bi bi-calendar-week-fill"></i></div>
+      <div class="stat-value">173</div>
+      <div class="stat-label">Last 7 Days</div>
+    </div>
+  </div>
+</div>
+
+
+
+<div class="dashboard-section">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2" style="padding:12px 16px; border-bottom:1px solid var(--border)">
+    <div class="section-title" style="margin:0; border:0; padding:0"><i class="bi bi-bar-chart-fill"></i> Weekly Analytics</div>
+    <div class="d-flex align-items-center gap-2">
+      <button class="btn btn-sm btn-outline-secondary" id="weekPrev" title="Previous week" style="padding:2px 8px">
+        <i class="bi bi-chevron-left"></i>
+      </button>
+      <span id="weekLabel" style="font-size:.85rem; font-weight:600; min-width:140px; text-align:center">Loading...</span>
+      <button class="btn btn-sm btn-outline-secondary" id="weekNext" title="Next week" style="padding:2px 8px">
+        <i class="bi bi-chevron-right"></i>
+      </button>
+    </div>
+  </div>
+
+  
+  <div style="padding:24px; border-bottom:1px solid var(--border)">
+    <div class="heatmap-scroll">
+      <div class="heatmap-grid" id="heatmap-container"></div>
+    </div>
+    <div class="heatmap-legend">
+      <span class="text-muted" style="font-size:.7rem;">Less</span>
+      <span class="heatmap-legend-cell heatmap-level-0"></span>
+      <span class="heatmap-legend-cell heatmap-level-1"></span>
+      <span class="heatmap-legend-cell heatmap-level-2"></span>
+      <span class="heatmap-legend-cell heatmap-level-3"></span>
+      <span class="heatmap-legend-cell heatmap-level-4"></span>
+      <span class="text-muted" style="font-size:.7rem;">More</span>
+    </div>
+  </div>
+
+  
+  <div style="padding:12px 16px; border-bottom:1px solid var(--border)">
+    <label style="font-size:.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--text-secondary); display:block; margin-bottom:8px">Active Topics</label>
+    <div class="d-flex flex-wrap gap-2">
+      
+      <label class="form-check form-check-inline" style="margin:0; font-size:.82rem">
+        <input type="checkbox" class="form-check-input dashboard-topic-checkbox" value="Getting Started"
+               >
+        <span class="form-check-label">Getting Started</span>
+      </label>
+      
+      <label class="form-check form-check-inline" style="margin:0; font-size:.82rem">
+        <input type="checkbox" class="form-check-input dashboard-topic-checkbox" value="Variables"
+               >
+        <span class="form-check-label">Variables</span>
+      </label>
+      
+      <label class="form-check form-check-inline" style="margin:0; font-size:.82rem">
+        <input type="checkbox" class="form-check-input dashboard-topic-checkbox" value="Conditionals"
+               >
+        <span class="form-check-label">Conditionals</span>
+      </label>
+      
+      <label class="form-check form-check-inline" style="margin:0; font-size:.82rem">
+        <input type="checkbox" class="form-check-input dashboard-topic-checkbox" value="Iteration"
+               >
+        <span class="form-check-label">Iteration</span>
+      </label>
+      
+      <label class="form-check form-check-inline" style="margin:0; font-size:.82rem">
+        <input type="checkbox" class="form-check-input dashboard-topic-checkbox" value="Functions"
+               >
+        <span class="form-check-label">Functions</span>
+      </label>
+      
+      <label class="form-check form-check-inline" style="margin:0; font-size:.82rem">
+        <input type="checkbox" class="form-check-input dashboard-topic-checkbox" value="Classes"
+               >
+        <span class="form-check-label">Classes</span>
+      </label>
+      
+      <label class="form-check form-check-inline" style="margin:0; font-size:.82rem">
+        <input type="checkbox" class="form-check-input dashboard-topic-checkbox" value="Arrays"
+               >
+        <span class="form-check-label">Arrays</span>
+      </label>
+      
+      <label class="form-check form-check-inline" style="margin:0; font-size:.82rem">
+        <input type="checkbox" class="form-check-input dashboard-topic-checkbox" value="Event Handling"
+               >
+        <span class="form-check-label">Event Handling</span>
+      </label>
+      
+    </div>
+    <div class="text-muted" style="font-size:.72rem; margin-top:4px">Filter rule analytics by topic</div>
+  </div>
+
+  <div class="row g-3" style="padding:0">
+    <div class="col-lg-6">
+      <div class="table-wrapper" style="border-radius:0; box-shadow:none; border:none; border-right:1px solid var(--border)">
+        <div class="rule-col-header rule-col-attention">
+          <i class="bi bi-exclamation-triangle-fill"></i> Top Failing Rules
+        </div>
+        <div class="rule-col-body" id="topFailingBody">
+          
+          <div class="rule-col-row">
+            <code>ReturnsObjectRule</code>
+            <span class="badge badge-fail">92 <small>fails</small></span>
+          </div>
+          
+          <div class="rule-col-row">
+            <code>ReturnsArrayRule</code>
+            <span class="badge badge-fail">92 <small>fails</small></span>
+          </div>
+          
+          <div class="rule-col-row">
+            <code>OverloadedConstructorRule</code>
+            <span class="badge badge-fail">92 <small>fails</small></span>
+          </div>
+          
+          <div class="rule-col-row">
+            <code>HasOverloadedMethodRule</code>
+            <span class="badge badge-fail">92 <small>fails</small></span>
+          </div>
+          
+          <div class="rule-col-row">
+            <code>CompositionFieldRule</code>
+            <span class="badge badge-fail">92 <small>fails</small></span>
+          </div>
+          
+          
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="table-wrapper" style="border-radius:0; box-shadow:none; border:none">
+        <div class="rule-col-header rule-col-improved">
+          <i class="bi bi-graph-down-arrow"></i> Most Improved Rules
+        </div>
+        <div class="rule-col-body" id="mostImprovedBody">
+          
+          <div class="rule-col-row">
+            <code>FieldNamingConventions</code>
+            <span class="badge" style="background:#dcfce7; color:#166534">&#x2193;15</span>
+          </div>
+          
+          <div class="rule-col-row">
+            <code>ObjectAsParameterRule</code>
+            <span class="badge" style="background:#dcfce7; color:#166534">&#x2193;14</span>
+          </div>
+          
+          <div class="rule-col-row">
+            <code>HasObjectMethodCallWithArgRule</code>
+            <span class="badge" style="background:#dcfce7; color:#166534">&#x2193;10</span>
+          </div>
+          
+          <div class="rule-col-row">
+            <code>ShortVariable</code>
+            <span class="badge" style="background:#dcfce7; color:#166534">&#x2193;10</span>
+          </div>
+          
+          <div class="rule-col-row">
+            <code>Array2DRule</code>
+            <span class="badge" style="background:#dcfce7; color:#166534">&#x2193;9</span>
+          </div>
+          
+          
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+<div class="dashboard-section mb-4">
+  <div class="table-wrapper">
+    <div class="rule-col-header" style="color:#dc2626">
+      <i class="bi bi-exclamation-triangle-fill" style="color:#dc2626"></i> Compilation Errors
+      <span class="badge bg-danger ms-2">5 students</span>
+    </div>
+    <div class="rule-col-body">
+      <div class="d-flex gap-4 p-3" style="font-size:.85rem">
+        
+        
+        
+        <div style="text-align:center; flex:1">
+          <div style="font-size:1.4rem; font-weight:700; color:#10b981">7.4%</div>
+          <div class="text-muted" style="font-size:.72rem">24 hours</div>
+          <div class="text-muted" style="font-size:.68rem">4 / 54</div>
+        </div>
+        <div style="text-align:center; flex:1">
+          <div style="font-size:1.4rem; font-weight:700; color:#10b981">5.2%</div>
+          <div class="text-muted" style="font-size:.72rem">7 days</div>
+          <div class="text-muted" style="font-size:.68rem">9 / 173</div>
+        </div>
+        <div style="text-align:center; flex:1">
+          <div style="font-size:1.4rem; font-weight:700; color:#10b981">4.7%</div>
+          <div class="text-muted" style="font-size:.72rem">30 days</div>
+          <div class="text-muted" style="font-size:.68rem">14 / 301</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="dashboard-section">
+  <div class="table-wrapper">
+    <div class="rule-col-header" style="color:var(--accent)">
+      <i class="bi bi-bell-fill" style="color:var(--accent)"></i> Recent Notifications
+    </div>
+    <div class="rule-col-body">
+      
+      
+      <div class="rule-col-row rule-col-empty">
+        <span class="text-muted"><i class="bi bi-check-circle-fill me-1" style="color:#10b981"></i>No notifications</span>
+      </div>
+      
+    </div>
+  </div>
+</div>
+
+  </main>
+
+  <div class="sidebar-backdrop d-lg-none" id="sidebarBackdrop"></div>
+
+  <script src="/shodomo/static/vendor/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Mobile sidebar toggle
+    const toggle = document.getElementById('sidebarToggle');
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (toggle) {
+      toggle.addEventListener('click', () => {
+        sidebar.classList.toggle('open');
+        backdrop.classList.toggle('open');
+      });
+      backdrop.addEventListener('click', () => {
+        sidebar.classList.remove('open');
+        backdrop.classList.remove('open');
+      });
+    }
+
+    // Health status dot
+    (function() {
+      var dot = document.getElementById('healthDot');
+      if (!dot) return;
+      function checkHealth() {
+        fetch('/health/json')
+          .then(function(r) { return r.json(); })
+          .then(function(data) {
+            if (data.status === 'ok') {
+              dot.style.background = '#22c55e';
+              dot.title = 'All systems healthy';
+            } else {
+              dot.style.background = '#ef4444';
+              dot.title = 'System degraded — click for details';
+            }
+          })
+          .catch(function() {
+            dot.style.background = '#ef4444';
+            dot.title = 'Health check failed';
+          });
+      }
+      checkHealth();
+      setInterval(checkHealth, 30000);
+    })();
+
+    // Idle update check — after 5 min of no interaction, check for engine updates
+    (function() {
+      var IDLE_MS = 5 * 60 * 1000;
+      var idleTimer = null;
+      var banner = null;
+
+      function resetIdle() {
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(checkAfterIdle, IDLE_MS);
+      }
+
+      function checkAfterIdle() {
+        fetch('/settings/check-updates')
+          .then(function(r) { return r.json(); })
+          .then(function(data) {
+            if (data.available) showUpdateBanner(data.message);
+          })
+          .catch(function() {});
+      }
+
+      function showUpdateBanner(msg) {
+        if (banner) return;
+        banner = document.createElement('div');
+        banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#f59e0b;color:#451a03;text-align:center;padding:8px 16px;font-size:.85rem;font-weight:600;display:flex;align-items:center;justify-content:center;gap:12px';
+        banner.innerHTML = '<i class="bi bi-arrow-repeat"></i> ' + msg +
+          ' <a href="/shodomo/settings" style="color:#451a03;text-decoration:underline;font-weight:700">Go to Settings</a>' +
+          '<button onclick="this.parentElement.remove()" style="background:none;border:none;color:#451a03;font-size:1.1rem;cursor:pointer;margin-left:8px">&times;</button>';
+        document.body.prepend(banner);
+      }
+
+      ['mousemove','keydown','click','scroll','touchstart'].forEach(function(e) {
+        document.addEventListener(e, resetIdle, {passive: true});
+      });
+      resetIdle();
+    })();
+  </script>
+  
+<script>
+(function() {
+  var heatmap = [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [2, 0, 5, 0, 0, 0, 0, 0, 0, 0, 1, 1, 3, 3, 1, 3, 3, 2, 5, 1, 5, 7, 1, 2], [1, 3, 2, 1, 0, 0, 0, 1, 2, 3, 2, 2, 0, 0, 2, 0, 0, 1, 2, 7, 5, 3, 8, 5], [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]];
+  // Display Mon–Sun to match week boundaries; grid indices use strftime('%w'): 0=Sun,1=Mon,...,6=Sat
+  var displayOrder = [1, 2, 3, 4, 5, 6, 0];
+  var dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  // ── Week selector state ──
+  var currentWeekStart = "2026-11-23";
+  var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var topicCheckboxes = document.querySelectorAll('.dashboard-topic-checkbox');
+
+  function getSelectedTopics() {
+    var selected = [];
+    topicCheckboxes.forEach(function(cb) { if (cb.checked) selected.push(cb.value); });
+    return selected;
+  }
+
+  function parseDate(iso) {
+    var parts = iso.split('-');
+    return new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+  }
+
+  function shiftWeek(offset) {
+    var d = parseDate(currentWeekStart);
+    d.setDate(d.getDate() + offset * 7);
+    var iso = d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+    currentWeekStart = iso;
+    fetchWeekData(iso);
+  }
+
+  function formatWeekLabel(startIso) {
+    var s = parseDate(startIso);
+    var e = new Date(s); e.setDate(e.getDate() + 6);
+    return s.getDate() + '–' + e.getDate() + ' ' + months[e.getMonth()] + ' ' + e.getFullYear();
+  }
+
+  function updateWeekLabel() {
+    document.getElementById('weekLabel').textContent = formatWeekLabel(currentWeekStart);
+  }
+
+  function renderRuleRows(containerId, rules, emptyMsg, badgeHtml) {
+    var el = document.getElementById(containerId);
+    if (rules.length === 0) {
+      el.innerHTML = '<div class="rule-col-row rule-col-empty"><span class="text-muted">' + emptyMsg + '</span></div>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i];
+      html += '<div class="rule-col-row"><code>' + escHtml(r.rule_name) + '</code>' + badgeHtml(r) + '</div>';
+    }
+    el.innerHTML = html;
+  }
+
+  function fetchWeekData(startIso) {
+    updateWeekLabel();
+    var topics = getSelectedTopics();
+    var url = window.MJ_BASE + '/week-data?start=' + encodeURIComponent(startIso);
+    if (topics.length > 0) url += '&topics=' + encodeURIComponent(topics.join(','));
+    fetch(url)
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        renderRuleRows('topFailingBody', data.top_failing, 'No failures this week', function(r) {
+          return '<span class="badge badge-fail">' + r.fail_count + ' <small>fails</small></span>';
+        });
+        renderRuleRows('mostImprovedBody', data.most_improved, 'No improvements this week', function(r) {
+          return '<span class="badge" style="background:#dcfce7; color:#166534">&#x2193;' + r.improvement + '</span>';
+        });
+        if (data.heatmap) renderHeatmap(data.heatmap);
+      });
+  }
+
+  document.getElementById('weekPrev').addEventListener('click', function() { shiftWeek(-1); });
+  document.getElementById('weekNext').addEventListener('click', function() { shiftWeek(1); });
+  topicCheckboxes.forEach(function(cb) {
+    cb.addEventListener('change', function() { fetchWeekData(currentWeekStart); });
+  });
+  updateWeekLabel();
+
+  // ── Heatmap ──
+  function getLevel(val, maxVal) {
+    if (val === 0) return 0;
+    var ratio = val / maxVal;
+    if (ratio <= 0.25) return 1;
+    if (ratio <= 0.50) return 2;
+    if (ratio <= 0.75) return 3;
+    return 4;
+  }
+
+  function renderHeatmap(grid) {
+    var container = document.getElementById('heatmap-container');
+    if (!container || !grid) return;
+    var maxVal = 0;
+    for (var d = 0; d < 7; d++)
+      for (var h = 0; h < 24; h++)
+        if (grid[d] && grid[d][h] > maxVal) maxVal = grid[d][h];
+
+    var html = '<div class="heatmap-corner"></div>';
+    for (var h = 0; h < 24; h++)
+      html += '<div class="heatmap-hour-label">' + (h % 3 === 0 ? h + ':00' : '') + '</div>';
+
+    for (var i = 0; i < 7; i++) {
+      var d = displayOrder[i];
+      html += '<div class="heatmap-day-label">' + dayLabels[i] + '</div>';
+      for (var h = 0; h < 24; h++) {
+        var val = (grid[d] && grid[d][h]) || 0;
+        var level = getLevel(val, maxVal);
+        html += '<div class="heatmap-cell heatmap-level-' + level + '" title="' + dayLabels[i] + ' ' + h + ':00 — ' + val + ' submissions"></div>';
+      }
+    }
+    container.innerHTML = html;
+  }
+
+  window.dismissNotification = function(id) {
+    fetch('/notifications/' + id + '/dismiss', {method: 'POST'})
+      .then(function() {
+        location.reload();
+      });
+  };
+
+  function escHtml(s) {
+    var d = document.createElement("div");
+    d.textContent = s || "";
+    return d.innerHTML;
+  }
+
+  renderHeatmap(heatmap);
+
+  // ── Live clock ──
+  function updateClock() {
+    var now = new Date();
+    var h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+    var ampm = h >= 12 ? 'PM' : 'AM';
+    var h12 = h % 12 || 12;
+    var day = dayLabels[(now.getDay() + 6) % 7]; // getDay() 0=Sun, remap to Mon-first
+    var str = day + ' ' + now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear()
+      + ' — ' + h12 + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ' ' + ampm;
+    document.getElementById('dashboardClock').textContent = str;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+})();
+</script>
+
+<script type="application/json" id="tour-steps" data-storage-key="shodomo.tour.teacher.overview.v1" data-start-button="showcase-tour-start" data-return-focus="main" data-top-clear=".topbar" data-count-before="0" data-count-after="0">[{"target": ".main-content \u003e .row.mb-4", "title": "No student goes unseen", "body": "Closing the loop means every student is counted. These figures cover the whole class: students, submissions, feedback and this week's activity."}, {"target": "#topFailingBody", "title": "Feedback flows back into teaching", "body": "The rules most students fail rise to the top, so you can see what to reteach before the next class."}, {"target": ".heatmap-scroll", "title": "Feedback at any hour", "body": "Students work late at night and early in the morning. This grid shows when submissions arrive, and each one gets feedback straight away, even when no teacher is available."}, {"target": "#sidebar a[href=\"/shodomo/db\"]", "title": "Database", "body": "Every student, every attempt, and what sits behind each piece of feedback, so any result can be traced and checked. Open it to go deeper."}, {"target": "#sidebar a[href=\"/shodomo/rules\"]", "title": "Rules", "body": "The teaching team decides what gets checked: grouped by topic and difficulty, and switched on week by week as content is taught."}, {"target": "#sidebar a[href=\"/shodomo/export\"]", "title": "Export", "body": "Bulk downloads, so the same record serves research and marking."}, {"target": "#sidebarToggle", "title": "The menu", "body": "Database lets any result be traced: every student, every attempt and what sits behind each piece of feedback. Rules shows what the teaching team has chosen to check, week by week. Export gives bulk downloads for research or marking."}]</script><script src="/shodomo/showcase/static/tour.js" defer></script></body>
+</html>

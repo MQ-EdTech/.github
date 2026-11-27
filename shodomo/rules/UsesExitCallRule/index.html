@@ -1,0 +1,478 @@
+
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self' data: 'unsafe-inline'; form-action 'none'; base-uri 'self'"><script src="/shodomo/replay/replay.js"></script>
+  <script>
+    // Apply saved theme before render to prevent flash
+    (function() {
+      var t = localStorage.getItem('mj-theme');
+      if (t === 'dark') document.documentElement.setAttribute('data-bs-theme', 'dark');
+    })();
+  </script>
+  <script>
+    // Base path (empty at root; "/majordomo" behind the proxy) + CSRF on writes.
+    // Installed here in <head> — before any body script — so window.fetch is
+    // already wrapped for the very first fetch() call the page makes.
+    (function() {
+      // Assumes the proxy sends X-Forwarded-Prefix without a trailing slash,
+      // so straight concatenation (MJ_BASE + url) never yields "//".
+      // window.MJ_BASE is the one place the base path is exposed to page JS:
+      // fetch('/x') is prefixed by the wrapper below, but any other URL a
+      // script builds (a link's href, a location) must be MJ_BASE + '/x'.
+      // Guarded by tests/unit/test_js_urls_prefix.py.
+      window.MJ_BASE = "/shodomo";
+      var MJ_BASE = window.MJ_BASE;
+      var _origFetch = window.fetch;
+      window.fetch = function(url, opts) {
+        opts = opts || {};
+        // Prefix root-absolute URLs so they resolve under the deployment path.
+        // Leave absolute (http/https/protocol-relative) and already-prefixed URLs alone.
+        if (typeof url === 'string' && url.charAt(0) === '/' && url.charAt(1) !== '/'
+            && MJ_BASE && url.indexOf(MJ_BASE + '/') !== 0) {
+          url = MJ_BASE + url;
+        }
+        var method = (opts.method || 'GET').toUpperCase();
+        if (method !== 'GET' && method !== 'HEAD') {
+          // Read the CSRF meta tag at call-time; it's declared later in
+          // <head>, but by the time any fetch() actually fires the full
+          // document (including this meta tag) has already parsed.
+          var token = document.querySelector('meta[name="csrf-token"]');
+          if (token) {
+            opts.headers = opts.headers || {};
+            if (opts.headers instanceof Headers) {
+              opts.headers.set('X-CSRFToken', token.content);
+            } else {
+              opts.headers['X-CSRFToken'] = token.content;
+            }
+          }
+        }
+        // Mark AJAX so the server returns JSON errors (see web/__init__.py handlers).
+        if (opts.headers instanceof Headers) {
+          if (!opts.headers.has('Accept')) opts.headers.set('Accept', 'application/json');
+        } else {
+          opts.headers = opts.headers || {};
+          if (!('Accept' in opts.headers)) opts.headers['Accept'] = 'application/json';
+        }
+        return _origFetch.call(this, url, opts).then(function(resp) {
+          var ct = resp.headers.get('content-type') || '';
+          var isJson = ct.indexOf('application/json') !== -1;
+          // Belt-and-suspenders: the server-side after_request hook converts
+          // login/setup redirects to 401 JSON for JSON callers, but if a
+          // redirect ever lands on some other non-JSON page (fetch follows
+          // redirects by default, so resp.ok can be true here), catch it too.
+          if ((!resp.ok || resp.redirected) && !isJson) {
+            throw new Error(method + ' ' + url + ' → ' + resp.status +
+              ': server returned non-JSON (auth/CSRF/proxy?)');
+          }
+          return resp;
+        });
+      };
+    })();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UsesExitCallRule — Majordomo</title>
+  <link rel="stylesheet" href="/shodomo/static/vendor/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/shodomo/static/vendor/css/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/shodomo/static/vendor/css/fonts.css">
+  <link rel="stylesheet" href="/shodomo/static/css/style.css">
+  <meta name="csrf-token" content="">
+  
+<link rel="stylesheet" href="/shodomo/showcase/static/teacher.css"></head>
+<body class=""><div class="showcase-banner" role="note">Recorded walk-through: read-only &middot; <a href="/shodomo/about/">About</a> &middot; <a href="/shodomo/student">Back to the student page</a></div>
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand" style="flex-wrap:wrap; row-gap:0">
+      <i class="bi bi-mortarboard-fill"></i>
+      <span>Majordomo</span>
+      <div style="width:100%; display:flex; align-items:center; gap:8px; padding-left:30px">
+        <span style="font-size:.65rem; font-weight:500; color:var(--text-secondary); letter-spacing:.03em">v4.6.4</span>
+        <a href="/shodomo/health" id="healthDot" title="Loading..."
+           style="width:8px; height:8px; border-radius:50%; background:#6b7280; display:inline-block; text-decoration:none; flex-shrink:0; transition: background .3s"></a>
+        <span class="prod-badge">PROD</span>
+        
+      </div>
+    </div>
+    
+    
+    
+    <nav class="sidebar-nav">
+      
+      
+      <a href="/shodomo/dashboard"
+         class="sidebar-link ">
+        <i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span>
+      </a>
+      
+      
+      <a href="/shodomo/process"
+         class="sidebar-link ">
+        <i class="bi bi-cloud-download-fill"></i><span>iLearn Pipeline</span>
+      </a>
+      
+      
+      <a href="/shodomo/test"
+         class="sidebar-link ">
+        <i class="bi bi-upload"></i><span>Local Pipeline</span>
+      </a>
+      
+      
+      <a href="/shodomo/db"
+         class="sidebar-link ">
+        <i class="bi bi-database-fill"></i><span>Database</span>
+      </a>
+      
+      <a href="/shodomo/export"
+         class="sidebar-link ">
+        <i class="bi bi-file-earmark-spreadsheet"></i><span>Export</span>
+      </a>
+      <a href="/shodomo/rules"
+         class="sidebar-link active">
+        <i class="bi bi-code-slash"></i><span>Rules</span>
+      </a>
+      
+      <a href="/shodomo/health"
+         class="sidebar-link ">
+        <i class="bi bi-heart-pulse-fill"></i><span>Health</span>
+      </a>
+      
+    </nav>
+    <div class="sidebar-footer">
+      
+      <a href="/shodomo/settings"
+         class="sidebar-link ">
+        <i class="bi bi-gear-fill"></i><span>Settings</span>
+      </a>
+      
+      
+      <a href="/shodomo/logout" class="sidebar-link">
+        <i class="bi bi-box-arrow-left"></i><span>Logout</span>
+      </a>
+      
+    </div>
+  </aside>
+
+  <!-- Mobile topbar -->
+  <header class="topbar d-lg-none">
+    <button class="btn btn-link text-white p-0" id="sidebarToggle">
+      <i class="bi bi-list fs-4"></i>
+    </button>
+    <span class="topbar-brand"><i class="bi bi-mortarboard-fill me-2"></i>Majordomo v4.6.4</span>
+  </header>
+
+  <!-- Main content -->
+  <main class="main-content">
+    
+      
+    
+
+    
+<div class="page-header">
+  <h2>
+    <i class="bi bi-gear-fill me-2" style="color:var(--accent)"></i>
+    UsesExitCallRule
+  </h2>
+</div>
+
+<a href="/shodomo/rules" class="btn btn-sm btn-outline-secondary mb-3">
+  <i class="bi bi-arrow-left me-1"></i> Back to all rules
+</a>
+
+
+<div class="dashboard-section mb-4">
+  <div class="section-title"><i class="bi bi-search"></i> What this rule checks</div>
+  <div style="padding:16px; font-size:.9rem; line-height:1.6">
+    Uses exit() (timing and flow)
+  </div>
+</div>
+
+
+
+<div class="dashboard-section mb-4">
+  <div class="section-title"><i class="bi bi-sliders"></i> Configuration</div>
+  <div style="padding:16px">
+    
+    <div class="mb-3">
+      
+      <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" id="ruleActiveToggle"
+               checked>
+        <label class="form-check-label" for="ruleActiveToggle" style="font-weight:600; font-size:.88rem">
+          Rule Active
+        </label>
+      </div>
+      
+      <div class="text-muted" style="font-size:.72rem; margin-top:2px">
+        When off, this rule is excluded from pipeline runs. Changes apply immediately.
+      </div>
+    </div>
+    
+    
+  </div>
+</div>
+
+
+
+<div class="dashboard-section mb-4">
+  <div class="section-title"><i class="bi bi-filetype-java"></i> Code Examples</div>
+  <div style="padding:16px; display:flex; gap:16px; flex-wrap:wrap">
+    <div style="flex:1; min-width:280px; border:1px solid #bbf7d0; border-radius:8px; overflow:hidden">
+      <div style="padding:10px 14px; background:#f0fdf4; font-weight:600; font-size:.78rem; color:#16a34a; border-bottom:1px solid #bbf7d0">
+        <i class="bi bi-check-circle-fill me-1"></i> PASS — this code satisfies the rule
+      </div>
+      <pre class="pipeline-pre" style="margin:0; border-radius:0; max-height:none; font-size:.78rem">boolean gameOver = false;
+
+void setup() {
+  size(400, 400);
+}
+
+void draw() {
+  background(0);
+  fill(255);
+  if (gameOver) {
+    text(&#34;Game over&#34;, 160, 200); // stays open and shows a message
+  } else {
+    ellipse(mouseX, mouseY, 30, 30);
+  }
+}
+
+void keyPressed() {
+  if (key == &#39;q&#39;) {
+    gameOver = true;
+  }
+}
+</pre>
+    </div>
+    <div style="flex:1; min-width:280px; border:1px solid #fecaca; border-radius:8px; overflow:hidden">
+      <div style="padding:10px 14px; background:#fef2f2; font-weight:600; font-size:.78rem; color:#dc2626; border-bottom:1px solid #fecaca">
+        <i class="bi bi-x-circle-fill me-1"></i> FAIL — this code triggers the rule
+      </div>
+      <pre class="pipeline-pre" style="margin:0; border-radius:0; max-height:none; font-size:.78rem">void setup() {
+  size(400, 400);
+}
+
+void draw() {
+  background(0);
+  fill(255);
+  ellipse(mouseX, mouseY, 30, 30);
+}
+
+void keyPressed() {
+  if (key == &#39;q&#39;) {
+    exit(); // closes the sketch window
+  }
+}
+</pre>
+    </div>
+  </div>
+</div>
+
+
+<div class="dashboard-section mb-4">
+  <div class="section-title"><i class="bi bi-info-circle-fill"></i> Overview</div>
+  <div class="table-wrapper">
+    <table class="table mb-0" style="font-size:.85rem">
+      <tbody>
+        <tr>
+          <td style="width:180px; font-weight:600">Category</td>
+          <td>
+            
+            <span class="badge" style="background:#e5e7eb;color:#374151">Built-in Usage</span>
+            
+          </td>
+        </tr>
+        
+        <tr>
+          <td style="font-weight:600">Type</td>
+          <td>
+            
+            <span class="badge" style="background:#fef3c7;color:#92400e">Custom Zita</span>
+            
+          </td>
+        </tr>
+        <tr>
+          <td style="font-weight:600">Priority</td>
+          <td>3 <span style="color:var(--text-secondary); font-size:.78rem">(1 = highest, 5 = lowest)</span></td>
+        </tr>
+        <tr>
+          <td style="font-weight:600">Status</td>
+          <td>
+            <span id="statusBadge">
+            
+            <span class="badge bg-success">Active</span>
+            
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+
+<div class="dashboard-section mb-4">
+  <div class="section-title"><i class="bi bi-code-slash"></i> PMD Configuration</div>
+  <div class="table-wrapper">
+    <table class="table mb-0" style="font-size:.85rem">
+      <tbody>
+        
+        <tr>
+          <td style="width:180px; font-weight:600">Java class</td>
+          <td><code style="font-size:.78rem">nl.utwente.processing.pmd.rules.UsesExitCallRule</code></td>
+        </tr>
+        
+        
+        
+        <tr>
+          <td style="font-weight:600">Message template</td>
+          <td><code style="font-size:.78rem">exit() is used.</code></td>
+        </tr>
+        
+        
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  </main>
+
+  <div class="sidebar-backdrop d-lg-none" id="sidebarBackdrop"></div>
+
+  <script src="/shodomo/static/vendor/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Mobile sidebar toggle
+    const toggle = document.getElementById('sidebarToggle');
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (toggle) {
+      toggle.addEventListener('click', () => {
+        sidebar.classList.toggle('open');
+        backdrop.classList.toggle('open');
+      });
+      backdrop.addEventListener('click', () => {
+        sidebar.classList.remove('open');
+        backdrop.classList.remove('open');
+      });
+    }
+
+    // Health status dot
+    (function() {
+      var dot = document.getElementById('healthDot');
+      if (!dot) return;
+      function checkHealth() {
+        fetch('/health/json')
+          .then(function(r) { return r.json(); })
+          .then(function(data) {
+            if (data.status === 'ok') {
+              dot.style.background = '#22c55e';
+              dot.title = 'All systems healthy';
+            } else {
+              dot.style.background = '#ef4444';
+              dot.title = 'System degraded — click for details';
+            }
+          })
+          .catch(function() {
+            dot.style.background = '#ef4444';
+            dot.title = 'Health check failed';
+          });
+      }
+      checkHealth();
+      setInterval(checkHealth, 30000);
+    })();
+
+    // Idle update check — after 5 min of no interaction, check for engine updates
+    (function() {
+      var IDLE_MS = 5 * 60 * 1000;
+      var idleTimer = null;
+      var banner = null;
+
+      function resetIdle() {
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(checkAfterIdle, IDLE_MS);
+      }
+
+      function checkAfterIdle() {
+        fetch('/settings/check-updates')
+          .then(function(r) { return r.json(); })
+          .then(function(data) {
+            if (data.available) showUpdateBanner(data.message);
+          })
+          .catch(function() {});
+      }
+
+      function showUpdateBanner(msg) {
+        if (banner) return;
+        banner = document.createElement('div');
+        banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#f59e0b;color:#451a03;text-align:center;padding:8px 16px;font-size:.85rem;font-weight:600;display:flex;align-items:center;justify-content:center;gap:12px';
+        banner.innerHTML = '<i class="bi bi-arrow-repeat"></i> ' + msg +
+          ' <a href="/shodomo/settings" style="color:#451a03;text-decoration:underline;font-weight:700">Go to Settings</a>' +
+          '<button onclick="this.parentElement.remove()" style="background:none;border:none;color:#451a03;font-size:1.1rem;cursor:pointer;margin-left:8px">&times;</button>';
+        document.body.prepend(banner);
+      }
+
+      ['mousemove','keydown','click','scroll','touchstart'].forEach(function(e) {
+        document.addEventListener(e, resetIdle, {passive: true});
+      });
+      resetIdle();
+    })();
+  </script>
+  
+
+<script>
+(function() {
+  // Toggle active/inactive
+  var toggle = document.getElementById('ruleActiveToggle');
+  var statusBadge = document.getElementById('statusBadge');
+  if (toggle) {
+    toggle.addEventListener('change', function() {
+      fetch('/shodomo/rules/UsesExitCallRule/save', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({rule_active: toggle.checked})
+      });
+      if (statusBadge) {
+        statusBadge.innerHTML = toggle.checked
+          ? '<span class="badge bg-success">Active</span>'
+          : '<span class="badge bg-warning text-dark">Hidden</span> <span style="color:var(--text-secondary); font-size:.78rem; margin-left:6px">Rule runs but results are hidden from student feedback</span>';
+      }
+    });
+  }
+
+  // Pattern field
+  var input = document.getElementById('headerPattern');
+  if (!input) return;
+  var status = document.getElementById('patternSaveStatus');
+  var timer = null;
+
+  function showStatus(text, duration) {
+    status.textContent = text;
+    status.style.opacity = '1';
+    if (duration) setTimeout(function() { status.style.opacity = '0'; }, duration);
+  }
+
+  function save() {
+    showStatus('Saving...');
+    fetch('/shodomo/rules/UsesExitCallRule/save', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({header_comment_pattern: input.value})
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.ok) showStatus('Saved', 2000);
+      else showStatus('Save failed', 3000);
+    })
+    .catch(function() { showStatus('Save failed', 3000); });
+  }
+
+  input.addEventListener('input', function() {
+    clearTimeout(timer);
+    showStatus('Unsaved...');
+    timer = setTimeout(save, 800);
+  });
+})();
+</script>
+
+
+</body>
+</html>

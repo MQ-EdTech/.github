@@ -1,0 +1,92 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><style>:root{color-scheme:light}body{max-width:60rem;margin:6px auto;color:#1d2125;background:#fff;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans","Liberation Sans",sans-serif;overflow-wrap:break-word}b,strong{font-weight:700}ul,ol{margin-top:4px;padding-left:1.5em}li{margin:2px 0}img{max-width:100%;height:auto}table,pre{display:block;max-width:100%;overflow-x:auto}pre,code{font-family:SFMono-Regular,Menlo,Consolas,monospace;font-size:.875em}</style></head><body><div style="color:#888;font-size:0.85em;margin-bottom:8px;">Submission #1 &mdash; 2026-11-21 16:11:05</div>
+<div style="margin-bottom:12px;font-style:italic;color:#555;">These suggestions were generated automatically by the Zita code quality tool. They are designed to help you improve your code, but they may occasionally be incorrect. If you're unsure about any suggestion, please ask your TA for clarification.</div>
+<div style="margin-bottom:10px;padding:8px 14px;background:#eef2ff;border-left:4px solid #6366f1;border-radius:4px;color:#3730a3;">Great start on submission #1! You&#39;re building a solid foundation with working code and clean variable management. As you move forward, think about how classes can help you organize your ideas even better—they&#39;ll make your next version even more elegant and powerful.</div>
+<div style="margin-bottom:12px;padding:10px 14px;background:#f0fdf4;border-left:4px solid #22c55e;border-radius:4px;">
+<b style="color:#166534;">What you did well:</b>
+<ul style="margin:6px 0 0 0;padding-left:20px;">
+<li>Your sketch compiles and runs successfully with a solid standard structure—setup() and draw() are working perfectly together.</li>
+<li>You&#39;re doing great work with variables, calculations, and arrays; your code shows you&#39;re comfortable storing and retrieving data from arrays with loops.</li>
+<li>Your functions are well-named and descriptive, making your code easy to follow and understand.</li>
+</ul></div>
+<div style="margin-bottom:12px;padding:10px 14px;background:#fffbeb;border-left:4px solid #f59e0b;border-radius:4px;">
+<b style="color:#92400e;">Opportunities to grow:</b>
+<ul style="margin:6px 0 0 0;padding-left:20px;">
+<li>Consider creating a class to bundle related variables and functions together, then add a constructor and a display() method so instances can draw themselves—this is a great way to organize your code.</li>
+<li>Look for hardcoded pixel numbers or array values that could become variables instead; this makes your sketch more flexible and easier to adjust later.</li>
+<li>Try adding an else or else-if branch to your conditionals to handle all the cases in your logic—it helps your code feel more complete and thoughtful.</li>
+</ul></div>
+<div style="margin-top:12px;margin-bottom:12px;padding:10px 14px;background:#fff5f5;border-left:4px solid #e53e3e;border-radius:4px;">
+<b style="color:#c53030;">Design Considerations (1)</b>
+<ul style="margin:6px 0 0 0;padding-left:20px;">
+<li>Avoid hardcoding every array element — compute or load values instead, e.g. with a loop</li>
+</ul></div>
+<div style="margin-top:12px;margin-bottom:12px;">
+<div style="font-weight:bold;margin-bottom:4px;font-size:1.15em;">Rule Checklist</div>
+<div style="color:#888;font-size:0.9em;margin-bottom:10px;">This is a deterministic set of rules we run against your program &mdash; no AI is used in the rules checklist.</div>
+<div style="margin-bottom:6px;"><b>Getting Started</b> <span style="color:#888;font-size:0.85em;">5/5 passed</span></div>
+<ul style="list-style:none;padding-left:8px;margin-top:2px;">
+<li>&#9989; You&#39;re using multiple shapes in your sketch <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(Has2DShapesRule &mdash; Uses 2+ shape functions, e.g. rect(), ellipse(), line())</span></li>
+<li>&#9989; You&#39;ve included a draw() function <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasDrawRule &mdash; Defines a void draw() function)</span></li>
+<li>&#9989; You&#39;ve included a setup() function <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasSetupRule &mdash; Defines a void setup() function)</span></li>
+<li>&#9989; Your sketch has the standard Processing structure with setup() and draw() <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasStandardProcessingStructure &mdash; Defines both void setup() and void draw() with correct signatures)</span></li>
+<li>&#9989; Your code compiles successfully <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(DoesItBuildRule &mdash; Sketch parses into a valid syntax tree (aliased from ProcessingJavaBuildRule; no compilation — processing-java is not run))</span></li>
+</ul>
+<div style="margin-bottom:6px;"><b>Variables</b> <span style="color:#888;font-size:0.85em;">11/12 passed &middot; 3 more to unlock</span></div>
+<ul style="list-style:none;padding-left:8px;margin-top:2px;">
+<li>&#9989; You&#39;re performing calculations with your variables <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(GlobalVarArithmeticRule &mdash; Performs arithmetic on a global variable (write/modify))</span></li>
+<li>&#9989; You&#39;re using variables to store values <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(GlobalVarDeclRule &mdash; Declares at least one global (main-tab) variable)</span></li>
+<li>&#9989; You&#39;re initializing your global variables when you declare them <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(GlobalVarInitRule &mdash; Declares at least one global variable with an initializer (e.g. int score = 0, not just int score))</span></li>
+<li>&#9989; You&#39;re using your global variables elsewhere in your code <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(GlobalVarUsageRule &mdash; Reads (uses) at least one global variable somewhere in the sketch)</span></li>
+<li>&#9989; You&#39;ve declared a local variable inside a function <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasLocalVarDeclRule &mdash; At least one local variable is declared (Q3.5) — distinct from fields)</span></li>
+<li>&#9989; You&#39;re using your local variables after declaring them <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasLocalVarUseRule &mdash; At least one local variable is read or written after declaration (Q3.6))</span></li>
+<li>&#9989; You&#39;re performing calculations with your local variables <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(LocalVarArithmeticRule &mdash; Performs arithmetic on a local variable)</span></li>
+<li>&#9989; You&#39;re initializing your local variables when you declare them <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(LocalVarInitRule &mdash; Declares at least one local variable with an initializer)</span></li>
+<li>&#10060; Replace hardcoded pixel numbers with variables for flexibility <span style="color:#888;font-size:0.8em;">[intermediate]</span> <span style="color:#888;font-size:0.8em;">(PixelHardcodeIgnoranceRule &mdash; Drawing calls use variables instead of hardcoded pixel values)</span></li>
+<li>&#9989; Your field names follow good naming conventions <span style="color:#888;font-size:0.8em;">[intermediate]</span> <span style="color:#888;font-size:0.8em;">(FieldNamingConventions &mdash; Field names follow lowerCamelCase)</span></li>
+<li>&#9989; Your variable names follow good naming conventions <span style="color:#888;font-size:0.8em;">[intermediate]</span> <span style="color:#888;font-size:0.8em;">(LocalVariableNamingConventions &mdash; Local variable names follow lowerCamelCase)</span></li>
+<li>&#9989; Your variable names are concise <span style="color:#888;font-size:0.8em;">[intermediate]</span> <span style="color:#888;font-size:0.8em;">(LongVariable &mdash; Variable names not too long (max 17 chars))</span></li>
+</ul>
+<div style="margin-bottom:6px;"><b>Conditionals</b> <span style="color:#888;font-size:0.85em;">3/4 passed &middot; 8 more to unlock</span></div>
+<ul style="list-style:none;padding-left:8px;margin-top:2px;">
+<li>&#9989; You&#39;re using conditional logic to make decisions in your code <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasConditionsRule &mdash; Uses at least two if statements (else-if counts))</span></li>
+<li>&#9989; You&#39;re combining conditions with boolean operators <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasNoBooleanOperatorRule &mdash; Uses &amp;&amp; or || somewhere in the sketch (not necessarily in an if condition; ! does not count))</span></li>
+<li>&#10060; Try adding an else or else-if branch to handle alternative cases <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasNoElseStatementRule &mdash; Uses else or else-if branching)</span></li>
+<li>&#9989; You&#39;re combining conditions in an if statement with &amp;&amp; or || <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasIfWithBooleanOperatorRule &mdash; An if (or else-if) condition uses &amp;&amp; or || (! alone does not count))</span></li>
+</ul>
+<div style="margin-bottom:6px;"><b>Iteration</b> <span style="color:#888;font-size:0.85em;">1/2 passed &middot; 3 more to unlock</span></div>
+<ul style="list-style:none;padding-left:8px;margin-top:2px;">
+<li>&#9989; You&#39;re using loops to repeat actions <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasLoopRule &mdash; Uses a loop)</span></li>
+<li>&#10060; Try using the % operator, for example to do something every Nth frame <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasModuloOperatorRule &mdash; Uses the modulo operator)</span></li>
+</ul>
+<div style="margin-bottom:6px;"><b>Functions</b> <span style="color:#888;font-size:0.85em;">8/8 passed</span></div>
+<ul style="list-style:none;padding-left:8px;margin-top:2px;">
+<li>&#9989; You&#39;ve created your own custom functions <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasUserDefinedMethod &mdash; Defines a function or class method of their own (top-level Processing callbacks like setup()/draw() don&#39;t count))</span></li>
+<li>&#9989; You don&#39;t reassign function parameters <span style="color:#888;font-size:0.8em;">[intermediate]</span> <span style="color:#888;font-size:0.8em;">(AvoidReassigningParameters &mdash; Function parameters not reassigned)</span></li>
+<li>&#9989; Your parameter names follow good naming conventions <span style="color:#888;font-size:0.8em;">[intermediate]</span> <span style="color:#888;font-size:0.8em;">(FormalParameterNamingConventions &mdash; Parameter names follow lowerCamelCase)</span></li>
+<li>&#9989; Your function names follow good naming conventions <span style="color:#888;font-size:0.8em;">[intermediate]</span> <span style="color:#888;font-size:0.8em;">(MethodNamingConventions &mdash; Function names follow lowerCamelCase)</span></li>
+<li>&#9989; Your functions have descriptive names <span style="color:#888;font-size:0.8em;">[intermediate]</span> <span style="color:#888;font-size:0.8em;">(ShortMethodName &mdash; Function names not too short (min 3 chars))</span></li>
+<li>&#9989; You&#39;ve written a function or method that returns a value or takes parameters <span style="color:#888;font-size:0.8em;">[intermediate]</span> <span style="color:#888;font-size:0.8em;">(HasReturnOrParamCallableRule &mdash; Has a function or class method that returns a value or takes a parameter (composed post-Zita from HasNonVoidFunctionDeclRule + HasParamFunctionDeclRule))</span></li>
+<li>&#9989; Your functions have reasonable parameter counts <span style="color:#888;font-size:0.8em;">[advanced]</span> <span style="color:#888;font-size:0.8em;">(ExcessiveParameterList &mdash; Function parameter count within limits)</span></li>
+<li>&#9989; You&#39;ve written a function or method that takes input and returns a result <span style="color:#888;font-size:0.8em;">[advanced]</span> <span style="color:#888;font-size:0.8em;">(HasParamNonVoidCallableRule &mdash; Has a top-level function or a class method that both takes a parameter and returns a value (composed post-Zita from HasParamNonVoidFunctionRule + HasParamNonVoidMethodRule))</span></li>
+</ul>
+<div style="margin-bottom:6px;"><b>Classes</b> <span style="color:#888;font-size:0.85em;">0/6 passed &middot; 10 more to unlock</span></div>
+<ul style="list-style:none;padding-left:8px;margin-top:2px;">
+<li>&#10060; Try adding a display() or draw() method to your class so it draws itself <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(ClassCallsDrawMethodRule &mdash; An inner class method calls a drawing function)</span></li>
+<li>&#10060; Try adding a constructor to your class so each object can set itself up <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasClassWithConstructorRule &mdash; At least one user-defined class has an explicit constructor)</span></li>
+<li>&#10060; Try creating a class to group related variables and functions together <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasUserDefinedClass &mdash; Defines a custom class)</span></li>
+<li>&#10060; Add a constructor to your class to set up its initial values <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasUserDefinedConstructor &mdash; Every user-defined class declares its own constructor)</span></li>
+<li>&#10060; Try passing arguments to a constructor so that you can control how new objects are created <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(ConstructorUsesParamRule &mdash; A constructor takes a parameter and uses it)</span></li>
+<li>&#10060; Try instantiating your class with new, like Ball b = new Ball() <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(UsingUserDefinedClass &mdash; Every user-defined class is created with new somewhere in the sketch)</span></li>
+</ul>
+<div style="margin-bottom:6px;"><b>Arrays</b> <span style="color:#888;font-size:0.85em;">7/8 passed &middot; 5 more to unlock</span></div>
+<ul style="list-style:none;padding-left:8px;margin-top:2px;">
+<li>&#9989; You&#39;re using arrays to manage collections of data <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(HasArrayDeclRule &mdash; At least one array is declared (Q6.2))</span></li>
+<li>&#9989; You&#39;re iterating through your array with a for loop <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(ArrayIndexForLoopRule &mdash; Iterates an array with an index-based for loop (alias of HasArrayIndexForLoop, copied post-Zita))</span></li>
+<li>&#9989; You&#39;re creating your array when you declare it <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(ArrayInitRule &mdash; Creates an array when declaring it, e.g. new int[5], {1, 2, 3} or new Ball[3] (composed post-Zita from ArrayPrimitiveInitRule / ArrayUserInitRule))</span></li>
+<li>&#9989; You&#39;re storing values into the elements of your array <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(ArrayModifyRule &mdash; Writes to an array element, e.g. scores[i] = 10 or balls[i] = new Ball() (composed post-Zita from ArrayPrimitiveModifyRule / ArrayUserModifyRule))</span></li>
+<li>&#9989; You&#39;re reading values back out of your array <span style="color:#888;font-size:0.8em;">[basic]</span> <span style="color:#888;font-size:0.8em;">(ArrayUseRule &mdash; Reads an array element, e.g. ellipse(xs[i], 50, 5, 5) or balls[i].show() (composed post-Zita from ArrayPrimitiveUseRule / ArrayUserUseRule))</span></li>
+<li>&#9989; You&#39;re iterating through your array with a for loop <span style="color:#888;font-size:0.8em;">[intermediate]</span> <span style="color:#888;font-size:0.8em;">(HasArrayIndexForLoop &mdash; Iterates an array with an index-based for loop)</span></li>
+<li>&#10060; Try combining your array&#39;s values in a loop, like total = total + scores[i] <span style="color:#888;font-size:0.8em;">[intermediate]</span> <span style="color:#888;font-size:0.8em;">(ArrayLoopAggregateRule &mdash; A for loop folds array elements into a variable declared outside the loop (e.g. sum = sum + a[i]))</span></li>
+<li>&#9989; You&#39;re filling or changing your array inside a for loop <span style="color:#888;font-size:0.8em;">[intermediate]</span> <span style="color:#888;font-size:0.8em;">(ArrayLoopUpdateRule &mdash; A for loop writes to an array element indexed by its counter (e.g. a[i] = 10))</span></li>
+</ul>
+</div></body></html>

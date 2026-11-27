@@ -1,0 +1,10 @@
+/* The walk-through's own styles, loaded after the showcase's on the student page.
+   The waiting pop-up's fact is the thing to read while waiting: a large figure with its line, not body text. */
+.wait-stat {
+  min-height: 14rem; padding: 1.5rem 1.25rem;
+  font-size: 1.25rem; font-weight: 600; line-height: 1.35;
+}
+.wait-stat strong {
+  margin: .375rem 0;
+  font-size: clamp(3.25rem, 15vw, 4.5rem); font-weight: 800; line-height: 1; letter-spacing: -.02em;
+}

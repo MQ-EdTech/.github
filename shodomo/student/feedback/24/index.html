@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self' data: 'unsafe-inline'; form-action 'none'; base-uri 'self'"><script src="/shodomo/replay/replay.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Feedback: Sketch feedback</title>
+  <meta name="csrf-token" content="">
+  <link rel="stylesheet" href="/shodomo/showcase/static/moodle.css">
+  <link rel="stylesheet" href="/shodomo/showcase/static/tour.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="navbar">
+    <a class="navbar-brand" href="/shodomo/">Majordomo showcase</a>
+    <a class="navbar-teacher" href="/shodomo/dashboard">Teacher view</a>
+  </header>
+  <main id="main" class="page" tabindex="-1">
+    
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+  <ol>
+    <li><a href="/shodomo/">My home</a></li>
+    <li><a href="/shodomo/">Units</a></li>
+    <li><a href="/shodomo/">Introduction to Programming</a></li>
+    <li><a href="/shodomo/student">Assessments</a></li>
+    <li><a href="/shodomo/student">Sketch feedback</a></li>
+    <li><span aria-current="page">Submission status</span></li>
+  </ol>
+</nav>
+<div class="activity-header">
+  <svg class="activity-icon" viewBox="0 0 24 32" width="24" height="32" aria-hidden="true" focusable="false">
+    <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"
+          d="M2.8 2.8h12.4l6 6v20.4H2.8z M15.2 2.8V9h6"/>
+    <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+          d="M12 25.5V14.2M7.8 18.4 12 14.2l4.2 4.2"/>
+  </svg>
+  <h1>Sketch feedback</h1>
+  <button type="button" class="btn btn-tour" id="tour-start">Show me around</button>
+</div>
+
+  <h2 class="summary-title">Submission status</h2>
+  <table class="status">
+    <tbody>
+      <tr><th scope="row">Submission status</th><td class="submitted">Submitted for grading</td></tr>
+      <tr><th scope="row">Grading status</th><td class="graded">Graded</td></tr>
+      <tr><th scope="row">File submissions</th><td><span class="file-label">Catch the apples</span> <span class="file-number">Submission 1</span></td></tr>
+    </tbody>
+  </table><section class="fsection fsection-disclosure" aria-labelledby="feedback-title">
+    <h2 id="feedback-title" class="fsection-title">Feedback</h2>
+    <details class="fsection-details" open>
+      <summary class="fsection-toggle">
+        <span class="chevron" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="16" height="16" focusable="false">
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  d="M3.5 6 8 10.5 12.5 6"/>
+          </svg>
+        </span>
+        <span class="visually-hidden">Feedback</span>
+      </summary>
+      <div class="judged">
+        <p class="judged-sample">Sample sketch: Catch the apples — Getting there (Mid-unit)</p>
+        <p class="judged-topics">Feedback covers: Getting Started, Variables, Conditionals, Iteration, Functions</p>
+      </div>
+      <section class="feedback-panel" aria-labelledby="feedback-comments-title">
+        <div class="feedback-panel-head">
+          <h3 id="feedback-comments-title">Feedback comments</h3>
+          <a class="feedback-open" href="/shodomo/student/feedback/24/frame" target="_blank" rel="noopener noreferrer"
+             aria-label="Open feedback in a new tab" title="Open feedback in a new tab">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+              <path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"
+                    d="M1.75 5V1.75H5M11 1.75h3.25V5M14.25 11v3.25H11M5 14.25H1.75V11"/>
+            </svg>
+          </a>
+        </div>
+        <div class="feedback-body">
+          <iframe class="feedback-frame" sandbox="allow-same-origin" src="/shodomo/student/feedback/24/frame"
+                  title="Feedback comments" referrerpolicy="no-referrer"></iframe>
+        </div>
+      </section>
+    </details>
+  </section>
+
+  <div class="form-buttons actions">
+    <a class="btn btn-primary" href="/shodomo/student">Submit again</a>
+    <a class="btn btn-secondary" href="/shodomo/db/submission/24">See this submission as the teacher sees it</a>
+  </div>
+  <script type="application/json" id="tour-steps" data-storage-key="shodomo.tour.feedback.v1"
+          data-start-button="tour-start" data-return-focus="#feedback-title">[{"body": "Students keep going when feedback is kind, about their own work, and there every time they submit. A language model writes this note from what the rules found.", "inFrame": {"selector": "div[style*=\"border-left:4px solid #6366f1\"]"}, "target": ".feedback-frame", "title": "Encouraging, personal, every time"}, {"body": "Naming what works tells a student what to keep doing. The model picks the three strengths that matter most, guided by prompts the teaching team wrote and refined.", "inFrame": {"selector": "b", "text": "What you did well:", "up": 1}, "target": ".feedback-frame", "title": "Strengths first"}, {"body": "A long list of faults buries a beginner. The model chooses at most three things to work on next, guided by the same prompts and kept to what has been taught so far.", "inFrame": {"selector": "b", "text": "Opportunities to grow:", "up": 1}, "target": ".feedback-frame", "title": "A focus, not a list"}, {"body": "The same sketch at the same stage always gets the same result, so students and teachers can check it. Every item below is a fixed rule run against the code, with no AI.", "inFrame": {"selector": "div", "span": 2, "text": "Rule Checklist"}, "target": ".feedback-frame", "title": "Feedback you can trust"}, {"body": "Advanced rules stay hidden until the basics pass, and only the topics taught so far appear, so a student sees what they are ready for.", "inFrame": {"selector": "div", "skip": 2, "span": 2, "text": "Rule Checklist"}, "target": ".feedback-frame", "title": "The right amount at the right time"}]</script>
+  <script src="/shodomo/showcase/static/tour.js" defer></script>
+
+  </main>
+  
+</body>
+</html>
