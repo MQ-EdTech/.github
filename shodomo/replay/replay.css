@@ -16,5 +16,4 @@ body:has(.landing) .navbar-brand { font-size: 1.5rem; font-weight: 700; }
 .landing-team img { display: block; width: 100%; height: auto; border-radius: .5rem; }
 .landing-team figcaption { margin-top: .5rem; font-size: .875rem; color: #495057; text-align: center; }
 .landing-heading { margin: 2rem 0 .5rem; font-size: 1.25rem; }
-.landing-text { margin: 0 0 1rem; }
 .landing .doors { margin-top: .75rem; }
