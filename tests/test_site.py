@@ -236,7 +236,7 @@ class Shodomo(unittest.TestCase):
         landing = (ROOT / "shodomo" / "index.html").read_text(encoding="utf-8")
         self.assertIn('<script src="/shodomo/replay/replay.js"></script>', landing)
         self.assertIn('href="/shodomo/student"', landing)
-        self.assertIn("A recorded walk-through", landing)
+        self.assertIn("We are a small team", landing)
 
     def test_its_about_page_links_home(self):
         self.assertIn('<a href="/">MQ EdTech</a>', (ROOT / "shodomo/about/index.html").read_text(encoding="utf-8"))
