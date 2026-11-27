@@ -9,7 +9,11 @@
   font-size: clamp(3.25rem, 15vw, 4.5rem); font-weight: 800; line-height: 1; letter-spacing: -.02em;
 }
 
-/* The front page: the team's photo under the two doors. */
-.landing-team { margin: 2rem auto 0; max-width: 40rem; }
+/* The front page: the name in the bar is its heading; then the team, who we are, the philosophy, the two ways in. */
+body:has(.landing) .navbar-brand { font-size: 1.5rem; font-weight: 700; }
+.landing-team { margin: 0 auto 1.5rem; }
 .landing-team img { display: block; width: 100%; height: auto; border-radius: .5rem; }
 .landing-team figcaption { margin-top: .5rem; font-size: .875rem; color: #495057; text-align: center; }
+.landing-heading { margin: 2rem 0 .5rem; font-size: 1.25rem; }
+.landing-text { margin: 0 0 1rem; }
+.landing .doors { margin-top: .75rem; }
