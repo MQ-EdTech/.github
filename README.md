@@ -7,10 +7,11 @@ Pages serves the site's files as they are written here: there is no build step.
 ## Layout
 
 ```
-index.html, home.css     the home page: what MQ EdTech is, and the list of projects
+index.html, home.css     the home page: what MQ EdTech is, the projects (the tools) and the research
 404.html                 shown for an address that does not exist
 favicon.ico (the mark, also shown in the bar), CNAME, .nojekyll
 shodomo/                 GENERATED: the recorded walk-through of Majordomo (see below)
+research/                the research pages, one folder per round, and research.css, which they share
 tests/test_site.py       the checks for the files written by hand here
 profile/, .github/       the organisation's profile and issue forms (not part of the site)
 ```
@@ -31,6 +32,17 @@ sends a request anywhere but to this site's own files.
 2. Add one item to the list in the root `index.html`.
 3. Add its checks to `tests/test_site.py`.
 
+## Adding a research output
+
+1. Make a folder for it under `research/`, inside its round's folder if it belongs to one (for example
+   `research/summer-2026-27/<short-name>/`), with an `index.html` that loads `/home.css` and
+   `/research/research.css` and links home to `/`.
+2. Add one item under the Research heading in the root `index.html`, under its round's heading if it has one.
+3. Add its checks to `tests/test_site.py`.
+
+A page that is waiting on a fact from its owner says so in an element marked as an owner's gap (see the last
+rule of `research/research.css`), and the release run fails until it is filled in.
+
 ## Checks
 
 ```
@@ -47,7 +59,7 @@ The repository is public, and so is every commit in it.
 
 - Nothing loads from another site: no font service, script host, analytics or remote image. Links a reader
   chooses to follow are fine.
-- Nothing that identifies a student, no student work, no screenshots holding real data, no credentials, no
-  internal addresses, no unit codes.
+- Nothing that identifies a student through their coursework or data: no student work, no screenshots holding
+  real data, no credentials, no internal addresses, no unit codes. A researcher (a research intern) is credited by name on their own project, and by nothing else: no address, handle or student number.
 - A claim is no stronger than its evidence. An observed association is called one.
 - Readable at 320 px wide, in light and dark, with scripts off; text contrast at least 4.5:1.

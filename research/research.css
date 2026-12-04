@@ -1,0 +1,17 @@
+/* The research pages: the home page's look (home.css, loaded first), with what a longer page of text needs. */
+
+#trail { margin: 0 0 .5rem; font-size: .875rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+#lead { font-size: 1.1875rem; }
+
+main ul { margin: 0 0 1rem; padding-left: 1.25rem; }
+main li { margin: 0 0 .375rem; }
+
+dl { margin: 0 0 1rem; }
+dt { margin-top: .75rem; font-weight: 600; }
+dd { margin: 0; color: var(--muted); }
+
+#briefs h3 { padding-top: 1.5rem; border-top: 1px solid var(--line); }
+#briefs h3 small { display: block; font-size: .875rem; font-weight: 400; color: var(--muted); }
+
+/* A fact its owner has not supplied yet: the release check refuses to go live with one on a page. */
+.owner-gap { padding: .75rem 1rem; border: 1px dashed var(--accent); color: var(--accent); }

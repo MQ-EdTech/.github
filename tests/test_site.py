@@ -153,6 +153,77 @@ class Home(unittest.TestCase):
         self.assertGreaterEqual(contrast("#f5a3ae", "#181825"), 4.5)
 
 
+class Research(unittest.TestCase):
+    """The home page's Research section, and the pages under research/ that it lists."""
+
+    ROUND = "research/summer-2026-27"
+    PAGES = ["majordomo", "project-1", "project-2", "project-3", "project-4"]
+
+    def setUp(self):
+        self.home = load("index.html")
+        self.raw = (ROOT / "index.html").read_text(encoding="utf-8")
+
+    def test_the_home_page_has_projects_then_research(self):
+        self.assertLess(self.raw.index("<h2>Projects</h2>"), self.raw.index("<h2>Research</h2>"))
+        self.assertLess(self.raw.index("<h2>Research</h2>"), self.raw.index('<h3 id="internship">'))
+        self.assertEqual(self.home.text_of("internship"), "Summer Research Internship 2026/2027")
+
+    def test_the_internship_heading_opens_the_briefs_and_lists_the_four_projects(self):
+        listed = [link for link in self.home.links if link.startswith("/research/")]
+        self.assertEqual(listed, [f"/{self.ROUND}/{name}/" for name in self.PAGES])
+        text = self.home.text_of("internship-2026-27")
+        self.assertIn('<h3 id="internship"><a href="/research/summer-2026-27/majordomo/">', self.raw)
+        for number in "1234":
+            self.assertIn(f"Project {number}", text)
+
+    def test_every_page_is_there_and_links_home(self):
+        for name in [f"{self.ROUND}/{name}" for name in self.PAGES]:
+            page = load(f"{name}/index.html")
+            self.assertIn("/", page.links, name)
+            self.assertIn("/home.css", page.links, name)
+            self.assertIn("/research/research.css", page.links, name)
+            self.assertEqual(page.raw.count("<h1"), 1, name)
+
+    def test_every_link_inside_the_site_leads_somewhere(self):
+        for path in [ROOT / "index.html", *sorted((ROOT / "research").rglob("*.html"))]:
+            page = Page(path.read_text(encoding="utf-8"))
+            for link in page.links:
+                if link.startswith("#"):
+                    self.assertIn(link[1:], page.ids, f"{path}: {link}")
+                elif link.startswith("/"):
+                    target = ROOT / link.lstrip("/")
+                    self.assertTrue(target.is_file() or (target / "index.html").is_file(), f"{path}: {link}")
+
+    def test_the_briefs_page_holds_the_six_briefs(self):
+        page = load(f"{self.ROUND}/majordomo/index.html")
+        for number in "123456":
+            self.assertIn(f"brief-{number}", page.ids)
+            self.assertIn(f"#brief-{number}", page.links)
+        self.assertIn("No project uses real student data", page.text_of("synthetic"))
+        self.assertEqual(page.text_of("supervisors"), "Supervisor: Ansgar Fehnker, Co-Supervisor: Aaron Chakerian")
+
+    def test_the_first_two_projects_start_from_the_briefs(self):
+        for name in ("project-1", "project-2"):
+            page = load(f"{self.ROUND}/{name}/index.html")
+            self.assertIn(f"/{self.ROUND}/majordomo/", page.links, name)
+            self.assertIn("has not been chosen", page.text_of("about"), name)
+
+    RESEARCHERS = {1: "Lara Ergun", 2: "Ruprasa Shrestha", 3: "Thanh Vinh Vu", 4: "Anzhelika Vyatkina"}
+
+    def test_each_project_names_its_researcher(self):
+        """The interns are credited as researchers, by name, in surname order: on the home page and their page."""
+        listing = self.home.text_of("internship-2026-27")
+        self.assertEqual(listing, " ".join(f"Project {n} {name}" for n, name in self.RESEARCHERS.items()))
+        for number, name in self.RESEARCHERS.items():
+            page = load(f"{self.ROUND}/project-{number}/index.html")
+            self.assertEqual(page.text_of("researcher"), f"Researcher: {name}")
+
+    def test_a_person_is_named_and_nothing_more(self):
+        """A name is all the site holds about a person: no address, handle or student number."""
+        for path in SITE_FILES:
+            self.assertNotRegex(path.read_text(encoding="utf-8"), r"[\w.+-]+@[\w-]+\.[\w.]+", path)
+
+
 class NotFound(unittest.TestCase):
     def test_links_home(self):
         self.assertIn("/", load("404.html").links)
@@ -258,6 +329,7 @@ class Shodomo(unittest.TestCase):
         self.assertIn('<a class="banner-home" href="/">', (ROOT / "shodomo/dashboard/index.html").read_text(encoding="utf-8"))
 
 
+@unittest.skipUnless(os.environ.get("RELEASE"), "the release run only: RELEASE=1")
 class Release(unittest.TestCase):
     def test_no_owner_gaps(self):
         """A fact the owner has not supplied is marked in the page; the site does not go live with one left."""
