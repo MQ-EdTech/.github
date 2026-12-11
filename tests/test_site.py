@@ -173,8 +173,8 @@ class Research(unittest.TestCase):
         self.assertEqual(listed, [f"/{self.ROUND}/{name}/" for name in self.PAGES])
         text = self.home.text_of("internship-2026-27")
         self.assertIn('<h3 id="internship"><a href="/research/summer-2026-27/majordomo/">', self.raw)
-        for number in "1234":
-            self.assertIn(f"Project {number}", text)
+        for number in self.RESEARCHERS:
+            self.assertIn(self.title(number), text)
 
     def test_every_page_is_there_and_links_home(self):
         for name in [f"{self.ROUND}/{name}" for name in self.PAGES]:
@@ -213,6 +213,16 @@ class Research(unittest.TestCase):
               3: (4, "The perfect rule taxonomy"),
               4: (6, "Interoperability of Majordomo")}
 
+    def title(self, number):
+        """A project is called by its brief's title, once it has one."""
+        return self.BRIEFS[number][1] if number in self.BRIEFS else "Project to be announced"
+
+    def test_each_project_page_is_headed_by_its_title(self):
+        for number in self.RESEARCHERS:
+            page = load(f"{self.ROUND}/project-{number}/index.html")
+            self.assertIn(f"<h1>{self.title(number)}</h1>", page.raw, number)
+            self.assertIn(f"<title>{self.title(number)} · MQ EdTech</title>", page.raw, number)
+
     def test_a_project_without_a_brief_says_so(self):
         for number in set(self.RESEARCHERS) - set(self.BRIEFS):
             page = load(f"{self.ROUND}/project-{number}/index.html")
@@ -224,21 +234,18 @@ class Research(unittest.TestCase):
         for number, (brief, title) in self.BRIEFS.items():
             page = load(f"{self.ROUND}/project-{number}/index.html")
             self.assertIn(f"/{self.ROUND}/majordomo/#brief-{brief}", page.links, number)
-            self.assertIn(f"Brief {brief}: {title}", page.text_of("about"), number)
+            self.assertIn(f"Brief {brief}", page.text_of("about"), number)
             self.assertNotIn("has not been chosen", page.text_of("about"), number)
             self.assertIn(f"Brief {brief}: {title}", briefs.text_of(f"brief-{brief}"), number)
             self.assertIn("Supervisor: Ansgar Fehnker, Co-Supervisor: Aaron Chakerian", page.raw, number)
 
     def test_each_project_names_its_researcher(self):
         """The interns are credited as researchers, by name, in surname order: on the home page and their page."""
-        def item(number, name):
-            brief = self.BRIEFS.get(number)
-            return f"Project {number} {name}" + (f". Brief {brief[0]}: {brief[1]}" if brief else "")
         listing = self.home.text_of("internship-2026-27")
-        self.assertEqual(listing, " ".join(item(n, name) for n, name in self.RESEARCHERS.items()))
+        self.assertEqual(listing, " ".join(f"{self.title(n)} {name}" for n, name in self.RESEARCHERS.items()))
         for number, name in self.RESEARCHERS.items():
             page = load(f"{self.ROUND}/project-{number}/index.html")
-            self.assertEqual(page.text_of("researcher"), f"Researcher: {name}")
+            self.assertEqual(page.text_of("researcher"), name)
 
     def test_a_person_is_named_and_nothing_more(self):
         """A name is all the site holds about a person: no address, handle or student number."""

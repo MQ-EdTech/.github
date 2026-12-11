@@ -2,6 +2,7 @@
 
 #trail { margin: 0 0 .5rem; font-size: .875rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 #lead { font-size: 1.1875rem; }
+#researcher { margin-top: -.25rem; font-size: 1.1875rem; color: var(--muted); }
 
 main ul { margin: 0 0 1rem; padding-left: 1.25rem; }
 main li { margin: 0 0 .375rem; }
