@@ -191,8 +191,13 @@ class Research(unittest.TestCase):
                 if link.startswith("#"):
                     self.assertIn(link[1:], page.ids, f"{path}: {link}")
                 elif link.startswith("/"):
-                    target = ROOT / link.lstrip("/")
-                    self.assertTrue(target.is_file() or (target / "index.html").is_file(), f"{path}: {link}")
+                    address, _, fragment = link.partition("#")
+                    target = ROOT / address.lstrip("/")
+                    if not target.is_file():
+                        target = target / "index.html"
+                    self.assertTrue(target.is_file(), f"{path}: {link}")
+                    if fragment:
+                        self.assertIn(fragment, Page(target.read_text(encoding="utf-8")).ids, f"{path}: {link}")
 
     def test_the_briefs_page_holds_the_six_briefs(self):
         page = load(f"{self.ROUND}/majordomo/index.html")
@@ -202,18 +207,35 @@ class Research(unittest.TestCase):
         self.assertIn("No project uses real student data", page.text_of("synthetic"))
         self.assertEqual(page.text_of("supervisors"), "Supervisor: Ansgar Fehnker, Co-Supervisor: Aaron Chakerian")
 
-    def test_the_first_two_projects_start_from_the_briefs(self):
-        for name in ("project-1", "project-2"):
-            page = load(f"{self.ROUND}/{name}/index.html")
-            self.assertIn(f"/{self.ROUND}/majordomo/", page.links, name)
-            self.assertIn("has not been chosen", page.text_of("about"), name)
-
     RESEARCHERS = {1: "Lara Ergun", 2: "Ruprasa Shrestha", 3: "Thanh Vinh Vu", 4: "Anzhelika Vyatkina"}
+    # The brief each project has taken: its number on the briefs page and its title. Project 1 has not chosen yet.
+    BRIEFS = {2: (2, "Does grounding reduce hallucination and leakage?"),
+              3: (4, "The perfect rule taxonomy"),
+              4: (6, "Interoperability of Majordomo")}
+
+    def test_a_project_without_a_brief_says_so(self):
+        for number in set(self.RESEARCHERS) - set(self.BRIEFS):
+            page = load(f"{self.ROUND}/project-{number}/index.html")
+            self.assertIn(f"/{self.ROUND}/majordomo/", page.links, number)
+            self.assertIn("has not been chosen", page.text_of("about"), number)
+
+    def test_a_project_with_a_brief_names_it_and_links_to_it(self):
+        briefs = load(f"{self.ROUND}/majordomo/index.html")
+        for number, (brief, title) in self.BRIEFS.items():
+            page = load(f"{self.ROUND}/project-{number}/index.html")
+            self.assertIn(f"/{self.ROUND}/majordomo/#brief-{brief}", page.links, number)
+            self.assertIn(f"Brief {brief}: {title}", page.text_of("about"), number)
+            self.assertNotIn("has not been chosen", page.text_of("about"), number)
+            self.assertIn(f"Brief {brief}: {title}", briefs.text_of(f"brief-{brief}"), number)
+            self.assertIn("Supervisor: Ansgar Fehnker, Co-Supervisor: Aaron Chakerian", page.raw, number)
 
     def test_each_project_names_its_researcher(self):
         """The interns are credited as researchers, by name, in surname order: on the home page and their page."""
+        def item(number, name):
+            brief = self.BRIEFS.get(number)
+            return f"Project {number} {name}" + (f". Brief {brief[0]}: {brief[1]}" if brief else "")
         listing = self.home.text_of("internship-2026-27")
-        self.assertEqual(listing, " ".join(f"Project {n} {name}" for n, name in self.RESEARCHERS.items()))
+        self.assertEqual(listing, " ".join(item(n, name) for n, name in self.RESEARCHERS.items()))
         for number, name in self.RESEARCHERS.items():
             page = load(f"{self.ROUND}/project-{number}/index.html")
             self.assertEqual(page.text_of("researcher"), f"Researcher: {name}")
